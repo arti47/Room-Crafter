@@ -24,9 +24,24 @@ function stepsLeft(room) {
 export function canCarry(room) {
   return pending(room).length < MAX_COMBINE && stepsLeft(room) > 0;
 }
+// Ruling A8: only the final keyword may be dropped. Ruling A17 (§2: "if the last
+// Keyword yields nothing, drop it"): Drop removes that one keyword — a keyword
+// carried into it stays on the card to be made an Area — and is refused when it
+// would end the walk under the budget's minimum (§2: 3–6 Areas, 2–3 at three).
 export function canDrop(room) {
-  // Ruling A8: only the final keyword may be dropped.
-  return stepsLeft(room) === 0 && pending(room).length > 0;
+  return dropRefusal(room) === null;
+}
+function dropRefusal(room) {
+  const pend = pending(room);
+  if (stepsLeft(room) !== 0 || !pend.length || pend[pend.length - 1].n !== (room.budget || 6)) {
+    return { reason: "Only the final keyword may be dropped. Carry this one forward instead.", ruleId: "drop-last" };
+  }
+  const after = (room.areas || []).length + (pend.length > 1 ? 1 : 0);
+  if (after < budgetInfo(room).areas[0]) {
+    return { reason: "Dropping it would leave " + after + " Area" + (after === 1 ? "" : "s") + "; the rules give " +
+      budgetInfo(room).areas[0] + " or more. Make it an Area.", ruleId: "generation" };
+  }
+  return null;
 }
 // One definition lives in derived.js; re-exported for the harnesses.
 export const isWalkDone = walkDone;
@@ -73,10 +88,10 @@ export function carryForward(room) {
 }
 
 export function dropLast(room) {
-  if (!canDrop(room)) {
-    return { ok: false, reason: "Only the final keyword may be dropped. Carry this one forward instead.", ruleId: "drop-last" };
-  }
-  pending(room).forEach(k => { k.use = "dropped"; });
+  const no = dropRefusal(room);
+  if (no) return { ok: false, ...no };
+  const pend = pending(room);
+  pend[pend.length - 1].use = "dropped";
   store.saveRoom(room);
   return { ok: true };
 }
@@ -95,7 +110,9 @@ export function render(params) {
     // The room bar above carries the way back, the name and the stepper (P17).
     el("h1", { class: "screen-title sr-only", text: room.context.label || "New room" }),
     // The same facts as chips, the counts set large (P18).
-    el("p", { class: "walk-chips" },
+    el("p", { class: "walk-chips", "data-bot": "walk-state", "data-bot-rolled": String(rolledCount(room)), "data-bot-budget": String(room.budget),
+      "data-bot-areas": String((room.areas || []).length), "data-bot-min": String(info.areas[0]), "data-bot-max": String(info.areas[1]),
+      "data-bot-pending": String(pend.length), "data-bot-done": isWalkDone(room) ? "1" : "0" },
       el("span", { class: "chip-fact" }, info.label),
       el("span", { class: "chip-fact" }, el("b", { text: rolledCount(room) + " of " + room.budget }), " rolled"),
       el("span", { class: "chip-fact" }, el("b", { text: String((room.areas || []).length) }),
@@ -110,6 +127,8 @@ export function render(params) {
     const kw = (room.keywords || []).find(k => k.n === i);
     add(steps, el("li", {
       class: "step " + (kw ? "step-" + kw.use : (i === nextN && !pend.length ? "step-next" : "")),
+      "data-bot": "keyword-step", "data-bot-n": String(i), "data-bot-roll": kw ? String(kw.roll) : null,
+      "data-bot-word": kw ? kw.word : null, "data-bot-use": kw ? kw.use : "unrolled",
       title: kw ? kw.word + " — " + (USE_LABEL[kw.use] || kw.use) : "not rolled yet"
     },
       el("span", { class: "step-n", text: String(i) }),
@@ -127,7 +146,7 @@ export function render(params) {
         " explorable Areas. Next: say what the room looks like, then ask whether anything is here." })
     ));
     const [b, spacer] = actionBar(
-      el("a", { class: "btn btn-primary btn-wide", href: "#/room/" + room.id }, "Go to the room")
+      el("a", { class: "btn btn-primary btn-wide", href: "#/room/" + room.id, "data-bot": "go-room" }, "Go to the room")
     );
     bar = b;
     add(content, areaList(room), keywordTrail(room), spacer);
@@ -144,7 +163,7 @@ export function render(params) {
         : "Roll the next keyword and see what it gives you." })
     ));
     const [b, spacer] = actionBar(
-      el("button", { class: "btn btn-primary btn-wide", type: "button", onclick: () => {
+      el("button", { class: "btn btn-primary btn-wide", type: "button", "data-bot": "roll-keyword", onclick: () => {
         const r = rollNext(room);
         if (!r.ok) return refuse(r.reason, r.ruleId);
         buzz(8);
@@ -163,7 +182,9 @@ export function render(params) {
   // capped at two — R4).
   const words = pend.map(k => k.word).join(" + ");
   const left = stepsLeft(room);
-  const card = el("div", { class: "card card-keyword deck-card" });
+  const card = el("div", { class: "card card-keyword deck-card", "data-bot": "keyword", "data-bot-n": pend.map(k => k.n).join(","),
+    "data-bot-rolls": pend.map(k => k.roll).join(","), "data-bot-words": pend.map(k => k.word).join("|"),
+    "data-bot-can-carry": canCarry(room) ? "1" : "0", "data-bot-can-drop": canDrop(room) ? "1" : "0" });
   const cols = el("div", { class: "two-col" });
   const leftCol = el("div", { class: "col" });
   const rightCol = el("div", { class: "col" });
@@ -174,7 +195,7 @@ export function render(params) {
     el("p", { class: "keyword-dice", "aria-label": "Rolled " + pend.map(k => "d100 " + k.roll).join(", ") },
       pend.map(k => el("span", { class: "die die-sm", text: String(k.roll) })))));
   const nameField = el("input", { class: "field kw-name", type: "text", id: "kw-name", autocomplete: "off",
-    placeholder: "a shelf of tonics", "aria-label": words + " — what is it?" });
+    placeholder: "a shelf of tonics", "aria-label": words + " — what is it?", "data-bot": "area-name" });
   const make = () => {
     const r = makeArea(room, nameField.value);
     if (!r.ok) { showToast(r.reason); nameField.focus(); return; }
@@ -192,27 +213,27 @@ export function render(params) {
   const controls = el("div", { class: "card-alts" });
 
   if (canCarry(room)) {
-    add(controls, el("button", { class: "btn btn-quiet", type: "button", onclick: () => {
+    add(controls, el("button", { class: "btn btn-quiet", type: "button", "data-bot": "carry-keyword", onclick: () => {
       const r = carryForward(room);
       if (!r.ok) return refuse(r.reason, r.ruleId);
       rerender();
     } }, "Nothing yet — carry it forward"));
   } else if (pend.length >= MAX_COMBINE) {
-    add(controls, el("p", { class: "hint" },
+    add(controls, el("p", { class: "hint", "data-bot": "combine-cap" },
       "Combining stops at two — see ", ruleLink("combine-cap", "why"), "."));
   }
 
   if (canDrop(room)) {
-    add(controls, el("button", { class: "btn btn-quiet", type: "button", onclick: () => {
+    add(controls, el("button", { class: "btn btn-quiet", type: "button", "data-bot": "drop-keyword", onclick: () => {
       const r = dropLast(room);
       if (!r.ok) return refuse(r.reason, r.ruleId);
-      showToast("Dropped. Going with the Areas you have.");
+      showToast(pending(room).length ? "Dropped. Make the keyword left on the card an Area." : "Dropped. Going with the Areas you have.");
       rerender();
     } }, "Drop it and finish"));
   }
 
   if (controls.children.length) add(card, controls);
-  const [b2, spacer2] = actionBar(el("button", { class: "btn btn-primary btn-wide", type: "button", onclick: make }, "Make this an Area"));
+  const [b2, spacer2] = actionBar(el("button", { class: "btn btn-primary btn-wide", type: "button", "data-bot": "make-area", onclick: make }, "Make this an Area"));
   bar = b2;
   add(rightCol, areaList(room, words), keywordTrail(room));
   add(cols, leftCol, rightCol);
@@ -268,8 +289,8 @@ function keywordTrail(room) {
 
 // ── New-room flow ────────────────────────────────────────────────────────────
 export function newRoomForm(crawlId, onCreated, fromRoom = null) {
-  const label = el("input", { class: "field", type: "text", id: "nr-label", placeholder: "The lich's study" });
-  const typeInput = el("input", { class: "field", type: "text", id: "nr-type", placeholder: "Bedroom, cavern, cockpit…", list: "roomtypes" });
+  const label = el("input", { class: "field", type: "text", id: "nr-label", placeholder: "The lich's study", "data-bot": "room-label" });
+  const typeInput = el("input", { class: "field", type: "text", id: "nr-type", placeholder: "Bedroom, cavern, cockpit…", list: "roomtypes", "data-bot": "room-type" });
   const dl = el("datalist", { id: "roomtypes" });
   if (Settings.showHouseAids()) for (const t of ROOM_TYPES) add(dl, el("option", { value: t }));
 
@@ -278,7 +299,7 @@ export function newRoomForm(crawlId, onCreated, fromRoom = null) {
     label: "Keyword budget",
     options: BUDGETS.map(b => ({ id: String(b.keywords), label: b.label, sub: b.areas[0] + "–" + b.areas[1] + " Areas" })),
     value: String(budget),
-    wrap: false,
+    wrap: false, bot: "budget",
     onChange: id => { budget = Number(id); }
   });
 
@@ -286,9 +307,9 @@ export function newRoomForm(crawlId, onCreated, fromRoom = null) {
   // off, nothing is asked; on, the field to name the spaces appears.
   const multi = el("input", { class: "field", type: "text", id: "nr-multi",
     placeholder: "living room, kitchen, the bathroom off it",
-    "aria-label": "Does this room cover several spaces?" });
+    "aria-label": "Does this room cover several spaces?", "data-bot": "multi-note" });
   const multiWrap = el("div", { class: "reveal", hidden: true }, multi);
-  const multiOn = el("input", { type: "checkbox", id: "nr-multi-on", onchange: e => {
+  const multiOn = el("input", { type: "checkbox", id: "nr-multi-on", "data-bot": "multi-on", onchange: e => {
     multiWrap.hidden = !e.target.checked;
     if (e.target.checked) multi.focus();
   } });
@@ -296,9 +317,9 @@ export function newRoomForm(crawlId, onCreated, fromRoom = null) {
     el("span", { class: "toggle-text" },
       el("span", { class: "toggle-main", text: "Does this room cover several spaces?" }),
       el("span", { class: "toggle-hint", text: "A simple apartment can be one room if a thirty-second walk shows you all of it. Put the Areas wherever they fit." })));
-  const rolled = el("p", { class: "hint" });
+  const rolled = el("p", { class: "hint", "data-bot": "rolled-room-type" });
   const rollBtn = Settings.showHouseAids()
-    ? el("button", { class: "btn btn-quiet", type: "button", onclick: () => {
+    ? el("button", { class: "btn btn-quiet", type: "button", "data-bot": "roll-room-type", onclick: () => {
         const pick = roller.rollRoomType(null, ROOM_TYPES);
         typeInput.value = pick;
         clear(rolled);
@@ -344,7 +365,7 @@ export function openNewRoom(crawlId, fromRoom = null) {
     title: fromRoom ? "Next room" : "New room",
     body: form.body,
     actions: [
-      { label: "Start the keyword walk", onClick: () => { closeModal(); form.create(); } },
+      { label: "Start the keyword walk", bot: "start-walk", onClick: () => { closeModal(); form.create(); } },
       { label: "Cancel" }
     ]
   });

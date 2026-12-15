@@ -1,2 +1,6 @@
 node_modules/
 .DS_Store
+# play-bots
+bots/reports/
+bots/.drive/
+bots/.ux-drive/

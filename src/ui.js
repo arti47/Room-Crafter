@@ -23,7 +23,7 @@ export function modal({ title, body, actions = [], onClose, result = false }) {
   const prevFocus = document.activeElement;
 
   const card = el("div", { class: "modal-card" + (result ? " modal-result" : ""), role: "dialog", "aria-modal": "true",
-    "aria-label": title || "Dialog" });
+    "aria-label": title || "Dialog", "data-bot": "dialog", "data-bot-title": title || "" });
   const handle = el("span", { class: "modal-handle", "aria-hidden": "true" });
   const top = el("div", { class: "modal-top" }, handle, el("h2", { class: "modal-title", text: title || "" }));
   add(card, top);
@@ -36,12 +36,12 @@ export function modal({ title, body, actions = [], onClose, result = false }) {
   actions.forEach((a, i) => {
     add(row, el("button", {
       class: "btn " + (i === 0 ? "btn-primary" : (a.danger ? "btn-danger" : "btn-quiet")),
-      type: "button",
+      type: "button", "data-bot": a.bot || (i === 0 ? "dialog-primary" : "dialog-action"),
       onclick: () => { const keep = a.onClick && a.onClick(); if (!keep) closeModal(); }
     }, a.label));
   });
   if (actions.length) add(card, row);
-  const closer = el("button", { class: "icon-btn modal-close", type: "button", "aria-label": "Close", onclick: () => closeModal() });
+  const closer = el("button", { class: "icon-btn modal-close", type: "button", "aria-label": "Close", "data-bot": "dialog-close", onclick: () => closeModal() });
   closer.append(icon("close"));
   add(top, closer);
 
@@ -115,8 +115,8 @@ export function confirmModal({ title, message, confirmLabel = "Do it", danger = 
 
 export function promptModal({ title, label, value = "", multiline = false, confirmLabel = "Save", onConfirm, hint }) {
   const input = multiline
-    ? el("textarea", { class: "field", rows: 5, id: "prompt-field" })
-    : el("input", { class: "field", type: "text", id: "prompt-field" });
+    ? el("textarea", { class: "field", rows: 5, id: "prompt-field", "data-bot": "prompt-field" })
+    : el("input", { class: "field", type: "text", id: "prompt-field", "data-bot": "prompt-field" });
   input.value = value;
   const body = el("div", {});
   add(body,
@@ -134,8 +134,8 @@ export function promptModal({ title, label, value = "", multiline = false, confi
   return modal({
     title, body,
     actions: [
-      { label: confirmLabel, onClick: () => { onConfirm && onConfirm(input.value.trim()); } },
-      { label: "Cancel" }
+      { label: confirmLabel, bot: "prompt-ok", onClick: () => { onConfirm && onConfirm(input.value.trim()); } },
+      { label: "Cancel", bot: "prompt-cancel" }
     ]
   });
 }
@@ -145,7 +145,7 @@ export function showToast(message, { action } = {}) {
   const host = $("#toast-host");
   if (!host) return;
   clear(host);
-  const t = el("div", { class: "toast", role: "status" }, el("span", { text: message }));
+  const t = el("div", { class: "toast", role: "status", "data-bot": "toast" }, el("span", { text: message }));
   if (action) {
     add(t, el("button", {
       class: "toast-action", type: "button",
@@ -219,15 +219,15 @@ export function sectionNav(items, currentId) {
 
 // A radiogroup with real radiogroup keyboard behaviour: arrows move the
 // selection, Home/End jump. Every choice row in the app goes through here.
-export function radioGroup({ label, options, value, onChange, compact = false, wrap = true }) {
+export function radioGroup({ label, options, value, onChange, compact = false, wrap = true, bot = null }) {
   const row = el("div", {
     class: "choice-row" + (wrap ? " choice-wrap" : ""),
-    role: "radiogroup", "aria-label": label
+    role: "radiogroup", "aria-label": label, "data-bot": bot
   });
   let current = value;
   const buttons = options.map(o => el("button", {
     class: "choice" + (compact ? " choice-sm" : "") + (o.id === current ? " choice-on" : ""),
-    type: "button", role: "radio",
+    type: "button", role: "radio", "data-bot": bot ? bot + "-option" : null, "data-bot-value": bot ? o.id : null,
     "aria-checked": o.id === current ? "true" : "false",
     tabindex: o.id === current ? "0" : "-1",
     onclick: () => select(o.id, true),

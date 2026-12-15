@@ -33,7 +33,7 @@ export function crawls() {
       const rs = store.rooms(c.id);
       // The most recent room that has a plan to draw (a room still being made may not).
       const latest = [...rs].reverse().find(r => (r.areas || []).length);
-      add(ul, el("li", {}, el("a", { class: "row-card", href: "#/crawl/" + c.id },
+      add(ul, el("li", {}, el("a", { class: "row-card", href: "#/crawl/" + c.id, "data-bot": "crawl-row", "data-bot-crawl": c.id, "data-bot-name": c.name },
         latest && (latest.areas || []).length ? el("span", { class: "row-thumb", "aria-hidden": "true" }, roomPlan(latest)) : null,
         el("span", { class: "row-main", text: c.name }),
         el("span", { class: "row-sub", text: plural(s.rooms, "room") + " · " + s.complete + " fully explored · " + when(c.lastOpenedAt) }),
@@ -45,7 +45,7 @@ export function crawls() {
   }
 
   const [bar, spacer] = actionBar(
-    el("button", { class: "btn btn-primary btn-wide", type: "button", onclick: newCrawl }, "New crawl")
+    el("button", { class: "btn btn-primary btn-wide", type: "button", "data-bot": "new-crawl", onclick: newCrawl }, "New crawl")
   );
   add(content, spacer);
   return { title: "Crawls", content, bar };
@@ -64,8 +64,8 @@ function rowMeter(done, total) {
 function questBanner(c) {
   const t = progressTally(c.id);
   const edit = () => {
-    const ex = el("input", { class: "field", type: "text", id: "q-explorer", value: c.explorer, placeholder: "Mara, a lamplighter" });
-    const goal = el("input", { class: "field", type: "text", id: "q-goal", value: c.goal, placeholder: "find the grimoire" });
+    const ex = el("input", { class: "field", type: "text", id: "q-explorer", value: c.explorer, placeholder: "Mara, a lamplighter", "data-bot": "explorer" });
+    const goal = el("input", { class: "field", type: "text", id: "q-goal", value: c.goal, placeholder: "find the grimoire", "data-bot": "goal" });
     modal({
       title: "Explorer and goal",
       body: el("div", {},
@@ -73,7 +73,7 @@ function questBanner(c) {
         el("label", { class: "field-label", for: "q-goal", text: "What are they looking for?" }), goal,
         el("p", { class: "hint" }, "Not part of the article ", houseAidBadge("house rule"), " — it changes no roll. After each room, the Done stage asks whether it brought them closer.")),
       actions: [
-        { label: "Save", onClick: () => { store.updateCrawl(c.id, { explorer: ex.value.trim(), goal: goal.value.trim() }); rerender(); } },
+        { label: "Save", bot: "quest-save", onClick: () => { store.updateCrawl(c.id, { explorer: ex.value.trim(), goal: goal.value.trim() }); rerender(); } },
         { label: "Cancel" }
       ]
     });
@@ -82,7 +82,7 @@ function questBanner(c) {
     return el("button", { class: "quest quest-empty", type: "button", onclick: edit },
       icon("flag"), el("span", { text: "Add an explorer and a goal" }), houseAidBadge("house rule"));
   }
-  return el("button", { class: "quest", type: "button", onclick: edit },
+  return el("button", { class: "quest", type: "button", "data-bot": "quest", onclick: edit },
     icon("flag"),
     el("span", { class: "quest-text" },
       c.explorer ? el("b", { text: c.explorer }) : null,
@@ -99,7 +99,7 @@ function continueCard() {
   if (!rm || !store.crawl(rm.crawlId)) return null;
   const st = STAGES.find(x => x.id === naturalStage(rm));
   const state = isWalkDone(rm) ? searchState(rm) : "building";
-  return el("a", { class: "continue-card", href: roomHref(rm) },
+  return el("a", { class: "continue-card", href: roomHref(rm), "data-bot": "continue", "data-bot-room": rm.id },
     (rm.areas || []).length ? roomPlan(rm) : illustration("plan"),
     el("span", { class: "continue-text" },
       el("span", { class: "eyebrow", text: store.crawl(rm.crawlId).name }),
@@ -272,14 +272,14 @@ export function log() {
         while (i + 1 < run.rows.length && isKw(run.rows[i + 1]) && run.rows[i + 1].table === r.table) chunk.push(run.rows[++i]);
         if (chunk.length > 1) {
           const asc = chunk.slice().reverse();
-          add(ul, el("li", { class: "list-row log-row log-keywords" },
+          add(ul, el("li", { class: "list-row log-row log-keywords", "data-bot": "log-row", "data-bot-table": r.table, "data-bot-rolls": asc.map(k => k.roll).join(","), "data-bot-results": asc.map(k => k.result).join("|") },
             el("span", { class: "log-dice" }, asc.map(k => el("span", { class: "die die-sm", text: String(k.roll) }))),
             el("span", { class: "list-main", text: asc.map(k => k.result).join(" · ") }),
             el("span", { class: "list-sub", text: r.table + " · " + asc[0].context + "–" + asc[asc.length - 1].context.replace(/^keyword /, "") })));
           continue;
         }
       }
-      add(ul, el("li", { class: "list-row log-row" },
+      add(ul, el("li", { class: "list-row log-row", "data-bot": "log-row", "data-bot-table": r.table, "data-bot-rolls": String(r.roll), "data-bot-results": r.result, "data-bot-mythic": r.mythic ? "1" : null, "data-bot-house": r.houseAid ? "1" : null },
         el("span", { class: "die die-sm", text: String(r.roll) }),
         el("span", { class: "list-main", text: r.result },
           r.houseAid ? houseAidBadge() : null,
@@ -456,9 +456,9 @@ export function settingsScreen() {
   add(left, el("section", { class: "block panel", id: "set-content" },
     el("h2", { class: "block-title", text: "Content" }),
     toggleRow("Show house-aid suggestions", "The room-type list is invented for this app — the article has no such table. Turn it off to type your own only.",
-      settings.get("showHouseAids"), v => { settings.set("showHouseAids", v); rerender(); }),
+      settings.get("showHouseAids"), v => { settings.set("showHouseAids", v); rerender(); }, "set-house-aids"),
     toggleRow("Use One-Page Mythic", "Answers the encounter and hidden-search questions on the Ask The Game Master chart, rolls Random Events on a double, and adds Discover Meaning to the Random element. Turn it off and those go back to recording an answer you rolled yourself.",
-      settings.get("useMythic"), v => { settings.set("useMythic", v); rerender(); }),
+      settings.get("useMythic"), v => { settings.set("useMythic", v); rerender(); }, "set-mythic"),
     hintsRow()
   ));
 
@@ -552,9 +552,9 @@ function choiceRow(label, options, currentId, onPick, cls = "") {
   return wrap;
 }
 
-function toggleRow(label, hint, on, onChange) {
+function toggleRow(label, hint, on, onChange, bot = null) {
   const id = "t_" + label.replace(/\W+/g, "");
-  const input = el("input", { type: "checkbox", id, checked: on ? true : null,
+  const input = el("input", { type: "checkbox", id, checked: on ? true : null, "data-bot": bot,
     onchange: e => onChange(e.target.checked) });
   // The whole row is the tap target; the harness measures the label, not the box.
   const lab = el("label", { class: "toggle", for: id });

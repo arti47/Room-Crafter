@@ -135,8 +135,8 @@ export function planHero(room, { onPick, sub, ghost } = {}) {
   const n = areas.length;
   let h = hash(room.id);
   const tile = (id, cls, label, kids) => {
-    const b = onPick ? el("button", { class: cls, type: "button", "data-area": id, "aria-label": label })
-      : el("div", { class: cls + " plan-static", "data-area": id, role: "img", "aria-label": label });
+    const b = onPick ? el("button", { class: cls, type: "button", "data-area": id, "aria-label": label, "data-bot": id === "__general" ? "plan-general" : "plan-area", "data-bot-area": id })
+      : el("div", { class: cls + " plan-static", "data-area": id, role: "img", "aria-label": label, "data-bot": "plan-static", "data-bot-area": id });
     for (const k of kids) if (k) b.appendChild(typeof k === "string" ? document.createTextNode(k) : k);
     return b;
   };
@@ -239,7 +239,8 @@ export function crawlMap(tiles, { onNext, nextLabel } = {}) {
     const a = el("a", {
       class: "map-tile state-" + t.state + (t.current ? " current" : "") + (link ? " " + link : ""),
       href: t.href, style: "grid-row:" + p.row + ";grid-column:" + p.col,
-      "aria-label": (i + 1) + ". " + t.label + (t.current ? " (open)" : "")
+      "aria-label": (i + 1) + ". " + t.label + (t.current ? " (open)" : ""),
+      "data-bot": "map-room", "data-bot-room": t.room.id, "data-bot-state": t.state, "data-bot-current": t.current ? "1" : null
     },
       el("span", { class: "map-num", text: String(i + 1) }),
       (t.room.areas || []).length ? roomPlan(t.room) : el("span", { class: "map-blank" }),
@@ -249,7 +250,7 @@ export function crawlMap(tiles, { onNext, nextLabel } = {}) {
   });
   if (onNext) {
     const p = place(tiles.length);
-    map.append(el("button", { class: "map-tile map-next", type: "button", onclick: onNext,
+    map.append(el("button", { class: "map-tile map-next", type: "button", onclick: onNext, "data-bot": "map-next",
       style: "grid-row:" + p.row + ";grid-column:" + p.col },
       el("span", { class: "map-plus", "aria-hidden": "true", text: "+" }),
       el("span", { class: "map-name", text: nextLabel || "Next room" })));

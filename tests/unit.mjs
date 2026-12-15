@@ -298,6 +298,41 @@ check("R4 six keywords never yield fewer than three Areas, however you walk", ()
       "got " + room.areas.length + " Areas from six keywords");
   }
 });
+// Ruling A17 (§2, owner 2026-12-15): every way through the walk — make, carry or
+// drop at each step — ends inside the book's range, and Drop only ever removes
+// the final keyword. Exhaustive over all choice sequences, both budgets.
+check("A17 every carry/make/drop path ends in the book's Area range, and only the final keyword is ever dropped", () => {
+  for (const budget of [6, 3]) {
+    const [lo, hi] = budget === 6 ? [3, 6] : [2, 3];
+    const explore = (choices) => {
+      const room = freshRoom(budget);
+      let i = 0;
+      for (let guard = 0; guard < 30 && !derived.isWalkDone(room); guard++) {
+        if (!wizard.pending(room).length) { ok(wizard.rollNext(room).ok); continue; }
+        const opts = ["area", ...(wizard.canCarry(room) ? ["carry"] : []), ...(wizard.canDrop(room) ? ["drop"] : [])];
+        const c = choices[i++];
+        if (c === undefined) return opts;              // branch here
+        if (!opts.includes(c)) return null;            // not offered: a dead branch
+        if (c === "area") ok(wizard.makeArea(room, "A").ok);
+        else if (c === "carry") ok(wizard.carryForward(room).ok);
+        else ok(wizard.dropLast(room).ok);
+      }
+      ok(derived.isWalkDone(room), "walk never ended: " + choices.join(","));
+      ok(room.areas.length >= lo && room.areas.length <= hi, budget + " keywords, " + choices.join(",") + " → " + room.areas.length + " Areas");
+      room.keywords.filter(k => k.use === "dropped").forEach(k => eq(k.n, budget, "dropped keyword"));
+      return true;
+    };
+    const stack = [[]];
+    let paths = 0;
+    while (stack.length) {
+      const c = stack.pop();
+      const r = explore(c);
+      if (Array.isArray(r)) for (const o of r) stack.push([...c, o]);
+      else if (r === true) paths++;
+    }
+    ok(paths > 3, "only " + paths + " paths for " + budget);
+  }
+});
 check("R5 dropping is refused until the final keyword", () => {
   const room = freshRoom(6);
   for (let i = 1; i <= 5; i++) {

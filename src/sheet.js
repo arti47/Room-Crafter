@@ -37,8 +37,13 @@ export function header(room, stage = null) {
         crawl ? crawl.name : "",
         room.context.roomType ? el("span", { class: "res-type", text: (crawl ? " · " : "") + room.context.roomType }) : null) : null,
       el("span", { class: "res-name", text: room.context.label || "Untitled room" })),
-    el("span", { class: "res-chip res-" + state, text: STATE_LABEL[state] }),
-    isWalkDone(room) ? el("button", { class: "icon-btn room-menu-btn", type: "button", "aria-label": "Room actions",
+    el("span", { class: "res-chip res-" + state, text: STATE_LABEL[state],
+      // Readings for the play bots (never shown): the room's derived counts.
+      "data-bot": "room-state", "data-bot-state": state, "data-bot-areas": String(areaCount(room)),
+      "data-bot-searched": String(searchedTotal(room)), "data-bot-total": String(totalExplorable(room)),
+      "data-bot-general": generalDone(room) ? "1" : "0", "data-bot-complete": isComplete(room) ? "1" : "0",
+      "data-bot-budget": String(room.budget), "data-bot-keywords": String((room.keywords || []).length) }),
+    isWalkDone(room) ? el("button", { class: "icon-btn room-menu-btn", type: "button", "aria-label": "Room actions", "data-bot": "room-menu",
       onclick: () => roomMenu(room) }, icon("more")) : null));
   add(bar, stepper(room, stage || naturalStage(room)));
   return bar;
@@ -99,7 +104,8 @@ export function stepper(room, current) {
       : extra ? st.label + ": " + extra : st.label;
     add(nav, el("a", {
       class: "step-link" + (on ? " on" : "") + (done[st.id] ? " ok" : ""),
-      href: stageHref(room, st.id), "aria-current": on ? "step" : null, "aria-label": label
+      href: stageHref(room, st.id), "aria-current": on ? "step" : null, "aria-label": label,
+      "data-bot": "stage", "data-bot-stage": st.id, "data-bot-on": on ? "1" : null
     }, el("span", { class: "step-ico" }, icon(st.icon)),
        el("span", { class: "step-label", text: st.label }),
        extra ? el("span", { class: "step-count", text: extra }) : null));
@@ -164,7 +170,7 @@ function show(node, stage, own = null) {
 // The ⋯ menu: everything you do *to* the room rather than *in* it.
 function roomMenu(room) {
   const row = (iconName, label, fn, cls = "") =>
-    el("button", { class: "menu-row " + cls, type: "button", onclick: () => { closeModal(); fn(); } },
+    el("button", { class: "menu-row " + cls, type: "button", "data-bot": "room-menu-row", "data-bot-label": label, onclick: () => { closeModal(); fn(); } },
       icon(iconName), el("span", { text: label }));
   modal({
     title: room.context.label || "Untitled room",
@@ -198,10 +204,10 @@ function deleteRoom(room) {
 // question (R38), look for something hidden (R24), keep a note.
 function fab(room) {
   const counts = { ask: (room.questions || []).length, hidden: (room.hidden || []).length };
-  return el("button", { class: "fab fab-bar", type: "button", "aria-label": "Ask, search for hidden things, or add a note",
+  return el("button", { class: "fab fab-bar", type: "button", "aria-label": "Ask, search for hidden things, or add a note", "data-bot": "plus",
     onclick: () => {
       const row = (iconName, label, n, build) =>
-        el("button", { class: "menu-row", type: "button", onclick: () => foldSheet(room, label, build) },
+        el("button", { class: "menu-row", type: "button", "data-bot": "plus-row", "data-bot-label": label, onclick: () => foldSheet(room, label, build) },
           icon(iconName), el("span", { text: label }), n ? el("span", { class: "menu-count", text: String(n) }) : null);
       modal({
         title: room.context.label || "Untitled room",
@@ -240,7 +246,7 @@ function doneBlock(room) {
   add(box,
     isComplete(room) ? el("p", { class: "stamp stamp-lg", "aria-hidden": "true", text: STATE_LABEL.complete }) : null,
     planHero(room),
-    el("ul", { class: "summary done-summary done-tiles" }, lines.map(summaryTile)),
+    el("ul", { class: "summary done-summary done-tiles", "data-bot": "done-summary" }, lines.map(summaryTile)),
     !isComplete(room) ? el("p", { class: "hint", text: "Areas are still unsearched. That is a real state — the room is described rather than searched, and you can come back to it." }) : null,
     el("p", { class: "hint" }, "Searching is optional — a room you only looked at is a finished room. ", ruleLink("complete", "The rule"), "."),
     progressPicker(room),
@@ -264,6 +270,7 @@ function progressPicker(room) {
   const row = el("div", { class: "choice-row" });
   for (const g of GOAL_PROGRESS) {
     add(row, el("button", { class: "choice progress-" + g.id + (room.progress === g.id ? " choice-on" : ""), type: "button",
+      "data-bot": "progress", "data-bot-value": g.id, "data-bot-on": room.progress === g.id ? "1" : "0",
       "aria-pressed": room.progress === g.id ? "true" : "false",
       onclick: () => { lifecycle.setProgress(room, g.id); buzz([6, 40, 12]); rerender(); } }, el("span", { class: "choice-main", text: g.name })));
   }
@@ -272,7 +279,7 @@ function progressPicker(room) {
 }
 
 function doneAction(room) {
-  return el("button", { class: "btn btn-primary btn-wide", type: "button", onclick: () => nextRoomFlow(room) },
+  return el("button", { class: "btn btn-primary btn-wide", type: "button", "data-bot": "next-room", onclick: () => nextRoomFlow(room) },
     "Next room in this crawl");
 }
 
@@ -282,14 +289,14 @@ function primaryAction(room) {
   const next = nextStep(room);
   if (next.step === "ask") return askPrimary(room);
   if (next.step === "search") {
-    return el("button", { class: "btn btn-primary btn-wide", type: "button", onclick: () => doSearch(room, next.areaId) },
+    return el("button", { class: "btn btn-primary btn-wide", type: "button", "data-bot": "stage-primary", "data-bot-does": "search", onclick: () => doSearch(room, next.areaId) },
       "Search: " + trim(next.areaName, 28));
   }
   if (next.step === "general") {
-    return el("button", { class: "btn btn-primary btn-wide", type: "button", onclick: () => doGeneral(room) },
+    return el("button", { class: "btn btn-primary btn-wide", type: "button", "data-bot": "stage-primary", "data-bot-does": "general", onclick: () => doGeneral(room) },
       "Search the General Area");
   }
-  return el("button", { class: "btn btn-primary btn-wide", type: "button", onclick: () => finishRoom(room) },
+  return el("button", { class: "btn btn-primary btn-wide", type: "button", "data-bot": "stage-primary", "data-bot-does": "finish", onclick: () => finishRoom(room) },
     "Finish this room");
 }
 
@@ -303,18 +310,18 @@ function askPrimary(room) {
     if (Settings.useMythic()) {
       const odds = () => encounterOdds.get(room.id) || mythic.DEFAULT_ODDS;
       return el("div", { class: "bar-stack" },
-        el("button", { class: "btn btn-primary btn-wide", type: "button", id: "ask-encounter", onclick: () => askEncounter(room, odds()) },
+        el("button", { class: "btn btn-primary btn-wide", type: "button", id: "ask-encounter", "data-bot": "ask-encounter", onclick: () => askEncounter(room, odds()) },
           // One inline run: a .btn lays its children out as flex items (A-95).
           el("span", {}, "Ask: is there an encounter? (", el("span", { id: "ask-encounter-odds", text: shortOdds(odds()) }), ")")),
-        el("button", { class: "btn-link", type: "button", onclick: () => { lifecycle.skipEncounter(room); toNatural(room); } },
+        el("button", { class: "btn-link", type: "button", "data-bot": "skip-encounter", onclick: () => { lifecycle.skipEncounter(room); toNatural(room); } },
           "Skip the question"));
     }
     return el("div", { class: "bar-stack" },
-      el("button", { class: "btn btn-primary btn-wide", type: "button", onclick: () => {
+      el("button", { class: "btn btn-primary btn-wide", type: "button", "data-bot": "record-encounter", onclick: () => {
         const t = document.getElementById("sec-encounter");
         if (t) t.scrollIntoView({ block: "start" });
       } }, "Record: is there an encounter?"),
-      el("button", { class: "btn-link", type: "button", onclick: () => { lifecycle.skipEncounter(room); toNatural(room); } },
+      el("button", { class: "btn-link", type: "button", "data-bot": "skip-encounter", onclick: () => { lifecycle.skipEncounter(room); toNatural(room); } },
         "Skip the question"));
   }
 }
@@ -323,23 +330,23 @@ function askPrimary(room) {
 // P13's single procedure-walker; Record keeps it). The room still opens on the
 // procedure's stage (R9), so an unasked room lands on Encounter first.
 function stagePrimary(room, stage) {
-  const btn = (label, fn) => el("button", { class: "btn btn-primary btn-wide", type: "button", onclick: fn }, label);
+  const btn = (label, fn, does) => el("button", { class: "btn btn-primary btn-wide", type: "button", "data-bot": "stage-primary", "data-bot-does": does, onclick: fn }, label);
   const go = id => () => { location.hash = stageHref(room, id); };
-  const nextLink = (id, label) => el("button", { class: "btn-link", type: "button", onclick: go(id) }, label + " ›");
+  const nextLink = (id, label) => el("button", { class: "btn-link", type: "button", "data-bot": "next-stage", "data-bot-stage": id, onclick: go(id) }, label + " ›");
   if (stage === "describe") {
-    if (!room.description) return el("div", { class: "bar-stack" }, btn("Describe it", () => describeRoom(room)), nextLink("encounter", "Encounter"));
-    return btn("Next: Encounter", go("encounter"));
+    if (!room.description) return el("div", { class: "bar-stack" }, btn("Describe it", () => describeRoom(room), "describe"), nextLink("encounter", "Encounter"));
+    return btn("Next: Encounter", go("encounter"), "next");
   }
   if (stage === "encounter") {
     if (!room.encounter && !room.encounterSkipped) return askPrimary(room);
-    return btn("Next: Search", go("search"));
+    return btn("Next: Search", go("search"), "next");
   }
   // Search: the next unsearched Area in play order, then the General Area,
   // then the way to Done. One roll each, as ever (R11, R19).
   const area = [...room.areas].sort((a, b) => a.order - b.order).find(a => !a.search);
-  if (area) return btn("Search: " + trim(area.name, 28), () => doSearch(room, area.id));
-  if (canSearchGeneral(room)) return btn("Search the General Area", () => doGeneral(room));
-  return btn("Finish this room", () => finishRoom(room));
+  if (area) return btn("Search: " + trim(area.name, 28), () => doSearch(room, area.id), "search");
+  if (canSearchGeneral(room)) return btn("Search the General Area", () => doGeneral(room), "general");
+  return btn("Finish this room", () => finishRoom(room), "finish");
 }
 
 function trim(s, n) { return s.length > n ? s.slice(0, n - 1) + "…" : s; }
@@ -353,7 +360,7 @@ function jumpRow() {
   ];
   const nav = el("nav", { class: "section-nav jump-row", "aria-label": "Jump to a section" });
   for (const [label, id] of targets) {
-    add(nav, el("button", { class: "pill", type: "button", onclick: () => {
+    add(nav, el("button", { class: "pill", type: "button", "data-bot": "jump", "data-bot-to": id, onclick: () => {
       const t = document.getElementById(id);
       if (t) t.scrollIntoView({ block: "start", behavior: "auto" });
     } }, label));
@@ -369,10 +376,10 @@ function descriptionBlock(room) {
     room.description ? el("button", { class: "icon-btn btn-edit-desc", type: "button", "aria-label": "Edit description",
       title: "Edit description", onclick: () => describeRoom(room) }, icon("quill")) : null));
   if (room.description) {
-    add(box, el("p", { class: "prose prose-read prose-page", onclick: () => describeRoom(room) , text: room.description }));
+    add(box, el("p", { class: "prose prose-read prose-page", "data-bot": "description", onclick: () => describeRoom(room) , text: room.description }));
   } else {
     add(box, hint("describe", "Not described yet. The Areas are its main features — write the room from them, and add whatever else obviously belongs."));
-    add(box, el("button", { class: "btn btn-quiet", type: "button", onclick: () => describeRoom(room) }, "Describe it"));
+    add(box, el("button", { class: "btn btn-quiet", type: "button", "data-bot": "describe", onclick: () => describeRoom(room) }, "Describe it"));
   }
   return box;
 }
@@ -396,7 +403,7 @@ function encounterBlock(room) {
 
   if (room.encounter) {
     add(box, answerCard(room.encounter));
-    add(box, el("button", { class: "btn btn-quiet", type: "button", onclick: () => {
+    add(box, el("button", { class: "btn btn-quiet", type: "button", "data-bot": "clear-encounter", onclick: () => {
       confirmModal({
         title: "Clear the encounter answer?",
         message: "This removes the recorded answer for this room, and the Random Event with it if one fired. The roll stays in the log.",
@@ -409,8 +416,8 @@ function encounterBlock(room) {
 
   if (room.encounterSkipped) {
     add(box,
-      el("p", { class: "prose", text: "Not asked for this room." }),
-      el("button", { class: "btn btn-quiet", type: "button", onclick: () => {
+      el("p", { class: "prose", text: "Not asked for this room.", "data-bot": "encounter-skipped" }),
+      el("button", { class: "btn btn-quiet", type: "button", "data-bot": "ask-after-all", onclick: () => {
         lifecycle.clearEncounter(room); rerender();
       } }, "Ask it after all"));
     return box;
@@ -437,7 +444,7 @@ function encounterBlock(room) {
       el("span", { class: "badge badge-guidance", text: "not automated" }));
     const row = el("div", { class: "choice-row choice-wrap" });
     for (const a of ENCOUNTER_ANSWERS) {
-      add(row, el("button", { class: "choice", type: "button", onclick: () => {
+      add(row, el("button", { class: "choice", type: "button", "data-bot": "record-answer", "data-bot-answer": a.id, onclick: () => {
         promptModal({
           title: a.name, label: "Anything to note?", value: "",
           hint: a.blurb, confirmLabel: "Record",
@@ -478,7 +485,8 @@ function oddsAsker(room, question, onAsk, { buttonLabel = "Ask", initial = null,
   };
   const range = el("input", { class: "dial", type: "range", id, min: "0", max: String(rows.length - 1), step: "1",
     value: String(rows.findIndex(r => r.id === odds)), "aria-labelledby": id + "-l",
-    oninput: e => { odds = rows[Number(e.target.value)].id; draw(); if (onChange) onChange(odds); } });
+    "data-bot": "odds-dial", "data-bot-odds": odds, "data-bot-rows": rows.map(r => r.id).join(","),
+    oninput: e => { odds = rows[Number(e.target.value)].id; e.target.setAttribute("data-bot-odds", odds); draw(); if (onChange) onChange(odds); } });
   const ticks = el("div", { class: "dial-ticks", "aria-hidden": "true" }, rows.map(() => el("i")));
   draw();
   add(wrap,
@@ -487,7 +495,7 @@ function oddsAsker(room, question, onAsk, { buttonLabel = "Ask", initial = null,
       el("div", { class: "dial-ends", "aria-hidden": "true" },
         el("span", { text: rows[0].name }), el("span", { text: rows[rows.length - 1].name }))),
     gauge,
-    onAsk ? el("button", { class: "btn btn-secondary btn-wide", type: "button", onclick: () => onAsk(odds) }, buttonLabel) : null,
+    onAsk ? el("button", { class: "btn btn-secondary btn-wide", type: "button", "data-bot": "ask-go", onclick: () => onAsk(odds) }, buttonLabel) : null,
     hint("odds", mythic.MYTHIC_EXPLAIN.ask)
   );
   return wrap;
@@ -495,7 +503,11 @@ function oddsAsker(room, question, onAsk, { buttonLabel = "Ask", initial = null,
 
 // One renderer for a Mythic answer, wherever it is shown.
 function answerCard(rec, { working = false } = {}) {
-  const box = el("div", { class: "find" });
+  // Readings for the play bots: the die, the odds row and the answer it gave.
+  const box = el("div", { class: "find", "data-bot": "answer", "data-bot-roll": rec.roll != null ? String(rec.roll) : null,
+    "data-bot-odds": rec.odds || null, "data-bot-answer": rec.answer || null, "data-bot-working": working ? "1" : null,
+    "data-bot-event-rolls": rec.event ? rec.event.rolls.join(",") : null, "data-bot-event-words": rec.event ? rec.event.words.join("|") : null,
+    "data-bot-event-columns": rec.event && rec.event.columns ? rec.event.columns.join(",") : null });
   add(box, el("p", { class: "find-head" },
     rec.roll ? el("span", { class: "die", text: String(rec.roll) }) : null,
     el("b", { class: working ? "seal" : null, text: rec.answerName }),
@@ -522,7 +534,7 @@ function answerCard(rec, { working = false } = {}) {
 // focused on its own — the result is what you look at first.
 function lineField(value) {
   const f = el("input", { class: "field line-field", type: "text", id: "line-field", value: value || "",
-    "data-nofocus": "", autocomplete: "off" });
+    "data-nofocus": "", autocomplete: "off", "data-bot": "line-field" });
   return [el("label", { class: "field-label line-label", for: "line-field" }, icon("quill"), "What is it?"), f];
 }
 
@@ -534,7 +546,7 @@ function showAnswer(res, question, rec = null, room = null) {
     title: question || "Ask The Game Master",
     body: el("div", {}, answerCard(res, { working: true }), rec && room ? el("div", { class: "line-box" }, lab, f) : null),
     result: true,
-    actions: [{ label: "Good", onClick: save }]
+    actions: [{ label: "Good", bot: "result-ok", onClick: save }]
   });
 }
 
@@ -566,7 +578,7 @@ function askBody(room, redraw = rerender) {
       el("span", { class: "badge badge-guidance", text: "not automated" }));
     return d;
   }
-  const q = el("input", { class: "field", type: "text", id: "ask-q", placeholder: "Is the strongbox trapped?" });
+  const q = el("input", { class: "field", type: "text", id: "ask-q", placeholder: "Is the strongbox trapped?", "data-bot": "question-field" });
   add(d, el("label", { class: "field-label", for: "ask-q", text: "The question" }), q);
   add(d, oddsAsker(room, "", odds => {
     const text = q.value.trim();
@@ -587,7 +599,7 @@ function areasBlock(room) {
   const box = el("section", { class: "block", id: "sec-areas" });
   add(box, iconTitle("h2", "block-title", "grid", "Explorable Areas",
     el("span", { class: "count", text: searchedAreas(room) + "/" + areaCount(room) }),
-    areaCount(room) ? el("button", { class: "btn btn-quiet btn-edit", type: "button",
+    areaCount(room) ? el("button", { class: "btn btn-quiet btn-edit", type: "button", "data-bot": "areas-edit",
       "aria-pressed": editingAreas ? "true" : "false",
       onclick: () => { editingAreas = !editingAreas; rerender(); } }, editingAreas ? "Done" : "Edit") : null));
   if (!areaCount(room)) {
@@ -614,7 +626,9 @@ function areasBlock(room) {
 
 function areaCard(room, area, index, count) {
   const done = !!area.search;
-  const card = el("article", { class: "card area-card " + (done ? "card-done " + findTone(area.search) : "card-open"), id: "area-" + area.id });
+  const card = el("article", { class: "card area-card " + (done ? "card-done " + findTone(area.search) : "card-open"), id: "area-" + area.id,
+    "data-bot": "area", "data-bot-area": area.id, "data-bot-name": area.name, "data-bot-order": String(index + 1),
+    "data-bot-searched": done ? "1" : "0", "data-bot-from": (area.fromKeywords || []).join(",") });
   const words = areaWords(room, area);
 
   const head = el("div", { class: "card-head" });
@@ -624,16 +638,16 @@ function areaCard(room, area, index, count) {
       el("h3", { class: "card-title", text: area.name }),
       words.length ? el("p", { class: "meta", text: "from " + words.join(" + ") }) : null),
     !editingAreas ? null : el("div", { class: "card-tools" },
-      el("button", { class: "icon-btn icon-sm", type: "button", "aria-label": "Rename this Area", title: "Rename", onclick: () => {
+      el("button", { class: "icon-btn icon-sm", type: "button", "aria-label": "Rename this Area", title: "Rename", "data-bot": "area-rename", onclick: () => {
         promptModal({ title: "Rename the Area", label: "What is it?", value: area.name, onConfirm: v => {
           if (!lifecycle.renameArea(room, area.id, v)) return showToast("Give it a name.");
           rerender();
         } });
       } }, "✎"),
-      el("button", { class: "icon-btn icon-sm", type: "button", "aria-label": "Move this Area up", title: "Move up",
+      el("button", { class: "icon-btn icon-sm", type: "button", "aria-label": "Move this Area up", title: "Move up", "data-bot": "area-up",
         disabled: index === 0 ? true : null,
         onclick: () => { lifecycle.moveArea(room, area.id, -1); rerender(); } }, "▲"),
-      el("button", { class: "icon-btn icon-sm", type: "button", "aria-label": "Move this Area down", title: "Move down",
+      el("button", { class: "icon-btn icon-sm", type: "button", "aria-label": "Move this Area down", title: "Move down", "data-bot": "area-down",
         disabled: index === count - 1 ? true : null,
         onclick: () => { lifecycle.moveArea(room, area.id, 1); rerender(); } }, "▼")));
   add(card, head);
@@ -645,7 +659,7 @@ function areaCard(room, area, index, count) {
     add(card, detailBlock(room, area.id));
     add(card, noteControl(area.note, v => { area.note = v; store.saveRoom(room); rerender(); }));
   } else {
-    add(card, el("button", { class: "btn btn-secondary btn-wide", type: "button",
+    add(card, el("button", { class: "btn btn-secondary btn-wide", type: "button", "data-bot": "search-area", "data-bot-area": area.id,
       onclick: () => doSearch(room, area.id) }, "Search this Area"));
   }
   return card;
@@ -661,7 +675,7 @@ function generalBlock(room) {
     add(card, findBlock(room, room.generalArea, { areaId: null }));
     add(card, detailBlock(room, null));
   } else {
-    add(card, el("button", { class: "btn btn-secondary btn-wide", type: "button",
+    add(card, el("button", { class: "btn btn-secondary btn-wide", type: "button", "data-bot": "search-general",
       onclick: () => doGeneral(room) }, "Search the General Area"));
   }
   add(box, card);
@@ -693,9 +707,9 @@ function hiddenBody(room, redraw = rerender) {
     }));
   } else {
     add(d, el("span", { class: "badge badge-guidance", text: "not automated" }));
-    add(d, el("button", { class: "btn btn-quiet", type: "button", onclick: () => {
-      const q = el("input", { class: "field", type: "text", id: "hid-q", value: "Is something hidden found?" });
-      const ansSel = el("select", { class: "field", id: "hid-a" });
+    add(d, el("button", { class: "btn btn-quiet", type: "button", "data-bot": "record-hidden", onclick: () => {
+      const q = el("input", { class: "field", type: "text", id: "hid-q", value: "Is something hidden found?", "data-bot": "hidden-question" });
+      const ansSel = el("select", { class: "field", id: "hid-a", "data-bot": "hidden-answer" });
       for (const o of ["Yes", "Exceptional Yes", "No", "Exceptional No"]) add(ansSel, el("option", { value: o }, o));
       const note = el("input", { class: "field", type: "text", id: "hid-n", placeholder: "What was found?" });
       const body = el("div", {});
@@ -706,7 +720,7 @@ function hiddenBody(room, redraw = rerender) {
       modal({
         title: "Record a hidden search", body,
         actions: [
-          { label: "Record", onClick: () => {
+          { label: "Record", bot: "hidden-record", onClick: () => {
             lifecycle.recordHidden(room, q.value.trim(), ansSel.value, note.value.trim());
             showToast("Recorded."); redraw();
           } },
@@ -725,7 +739,7 @@ function notesBlock(room) {
 function notesBody(room, redraw = rerender) {
   const d = el("div", { class: "fold-body" });
   add(d, room.notes ? el("p", { class: "prose prose-read", text: room.notes }) : el("p", { class: "hint", text: "Nothing yet." }));
-  add(d, el("button", { class: "btn btn-quiet", type: "button", onclick: () => {
+  add(d, el("button", { class: "btn btn-quiet", type: "button", "data-bot": "edit-notes", onclick: () => {
     promptModal({ title: "Notes", label: "Anything you want to keep", value: room.notes, multiline: true,
       onConfirm: v => { room.notes = v; store.saveRoom(room); redraw(); } });
   } }, "Edit notes"));
@@ -749,7 +763,10 @@ function pager(room) {
 // ── Find rendering ───────────────────────────────────────────────────────────
 // A result shows the dice, what they resolved to, and what it means (§6.4).
 function findBlock(room, find, { areaId, redraw = rerender, working = false }) {
-  const box = el("div", { class: "find" });
+  // Readings for the play bots: the Room Elements roll and what it resolved to.
+  const box = el("div", { class: "find", "data-bot": "find", "data-bot-roll": String(find.roll), "data-bot-element": find.elementId,
+    "data-bot-area": areaId || "__general", "data-bot-working": working ? "1" : null,
+    "data-bot-sub": (find.sub || []).map(x => x.roll + ":" + x.elementId + (x.substituted ? ":" + x.substituted : "")).join(",") });
   add(box, el("p", { class: "find-head tone-" + find.elementId },
     el("span", { class: "die", text: String(find.roll) }),
     elementGlyph(find.elementId),
@@ -777,7 +794,7 @@ function findBlock(room, find, { areaId, redraw = rerender, working = false }) {
     add(box, el("p", { class: "prose" }, "Random: choose a Meaning table and roll a pair — ", ruleLink("random", "the rule"), "."));
     const row = el("div", { class: "choice-row choice-wrap" });
     if (Settings.useMythic()) {
-      add(row, el("button", { class: "choice", type: "button", onclick: () => {
+      add(row, el("button", { class: "choice", type: "button", "data-bot": "meaning-pick", "data-bot-table": "mythic", onclick: () => {
         find.meaning = mythic.discoverMeaning(room, ["action", "description"], "Random element");
         store.saveRoom(room);
         redraw();
@@ -785,7 +802,7 @@ function findBlock(room, find, { areaId, redraw = rerender, working = false }) {
          el("span", { class: "choice-sub", text: "Action + Description" })));
     }
     for (const t of MEANING_TABLES) {
-      add(row, el("button", { class: "choice", type: "button", onclick: () => {
+      add(row, el("button", { class: "choice", type: "button", "data-bot": "meaning-pick", "data-bot-table": t.id, onclick: () => {
         roller.attachMeaning(room, { find, areaId }, t.id);
         redraw();
       } }, el("span", { class: "choice-main", text: t.name })));
@@ -799,7 +816,7 @@ function findBlock(room, find, { areaId, redraw = rerender, working = false }) {
     (find.sub || []).some(x => x.elementId === "fortunate" || x.elementId === "unfortunate");
   if (swingy && !find.meaning) {
     if (Settings.useMythic()) {
-      add(box, el("button", { class: "btn btn-secondary btn-wide", type: "button", onclick: () => {
+      add(box, el("button", { class: "btn btn-secondary btn-wide", type: "button", "data-bot": "discover-meaning", onclick: () => {
         find.meaning = mythic.discoverMeaning(room, ["action", "description"], "Fortunate/Unfortunate");
         store.saveRoom(room);
         redraw();
@@ -816,7 +833,8 @@ function findBlock(room, find, { areaId, redraw = rerender, working = false }) {
 // One renderer for a rolled meaning, whichever table produced it.
 function meaningBlock(room, find, areaId, redraw = rerender) {
   const m = find.meaning;
-  const box = el("div", {});
+  const box = el("div", { "data-bot": "meaning", "data-bot-table": m.tableId, "data-bot-rolls": m.rolls.join(","),
+    "data-bot-words": m.words.join("|"), "data-bot-columns": m.columns ? m.columns.join(",") : null, "data-bot-doubled": m.doubled ? "1" : "0" });
   add(box, el("p", { class: "find-head" },
     el("span", { class: "die", text: m.rolls.join(" · ") }),
     el("b", { text: m.words.join(" / ") }),
@@ -828,7 +846,7 @@ function meaningBlock(room, find, areaId, redraw = rerender) {
   const row = el("div", { class: "choice-row choice-wrap" });
   if (m.tableId === "mythic") {
     for (const c of mythic.MEANING_COLUMNS) {
-      add(row, el("button", { class: "choice choice-sm", type: "button", onclick: () => {
+      add(row, el("button", { class: "choice choice-sm", type: "button", "data-bot": "another-word", "data-bot-column": c.id, onclick: () => {
         mythic.anotherWord(room, m, c.id);
         store.saveRoom(room);
         redraw();
@@ -836,7 +854,7 @@ function meaningBlock(room, find, areaId, redraw = rerender) {
     }
     add(box, hint("another-word", "Not clear yet? Roll another word — ", ruleLink("mythic-meaning", "the rule"), "."));
   } else {
-    add(row, el("button", { class: "choice choice-sm", type: "button", onclick: () => {
+    add(row, el("button", { class: "choice choice-sm", type: "button", "data-bot": "reroll-meaning", onclick: () => {
       roller.rerollMeaning(room, find, m.tableId, areaId);
       showToast("Rolled again."); redraw();
     } }, el("span", { class: "choice-main", text: "Roll that pair again" })));
@@ -876,17 +894,18 @@ function detailBlock(room, areaId) {
   const mine = (room.details || []).filter(d => d.areaId === areaId);
   const box = el("div", { class: "details-block" });
   for (const d of mine) {
-    add(box, el("p", { class: "find-head" },
+    add(box, el("p", { class: "find-head", "data-bot": "detail", "data-bot-area": areaId || "__general", "data-bot-table": d.tableId,
+      "data-bot-rolls": d.rolls.join(","), "data-bot-words": d.words.join("|"), "data-bot-doubled": d.doubled ? "1" : "0" },
       el("span", { class: "die", text: d.rolls.join(" · ") }),
       el("b", { text: d.words.join(" / ") }),
       el("span", { class: "list-sub", text: " " + d.tableName })));
   }
   const fold = el("details", { class: "fold fold-tight" });
-  add(fold, el("summary", { text: mine.length ? "Roll another detail" : "Roll a detail" }));
+  add(fold, el("summary", { text: mine.length ? "Roll another detail" : "Roll a detail", "data-bot": "detail-open", "data-bot-area": areaId || "__general" }));
   add(fold, hint("detail", "A keyword pair for one thing inside — the article's own use when you pick a single sock out of the drawer."));
   const row = el("div", { class: "choice-row choice-wrap" });
   for (const t of MEANING_TABLES) {
-    add(row, el("button", { class: "choice choice-sm", type: "button", onclick: () => {
+    add(row, el("button", { class: "choice choice-sm", type: "button", "data-bot": "detail-roll", "data-bot-table": t.id, "data-bot-area": areaId || "__general", onclick: () => {
       roller.rollDetail(room, t.id, areaId);
       rerender();
     } }, el("span", { class: "choice-main", text: t.name })));
@@ -937,7 +956,7 @@ function showFind(room, find, label, areaId) {
     title: label,
     body: el("div", {}, host, el("div", { class: "line-box" }, lab, f)),
     result: true,
-    actions: [{ label: "Good", onClick: save }]
+    actions: [{ label: "Good", bot: "result-ok", onClick: save }]
   });
 }
 

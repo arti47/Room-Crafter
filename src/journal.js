@@ -80,7 +80,7 @@ function events(rm) {
 }
 
 function line(rm, e) {
-  const li = el("li", { class: "jl jl-" + e.kind + (e.kind === "find" ? " " + findTone(e.rec) : "") });
+  const li = el("li", { class: "jl jl-" + e.kind + (e.kind === "find" ? " " + findTone(e.rec) : ""), "data-bot": "journal-entry", "data-bot-kind": e.kind });
   const dice = e.rec && e.rec.roll ? [e.rec.roll] : e.rec && e.rec.rolls ? e.rec.rolls : [];
   add(li, el("span", { class: "jl-mark", "aria-hidden": "true" }, icon(e.icon)));
   const body = el("div", {});
@@ -103,7 +103,7 @@ function line(rm, e) {
   // Your line: what the roll meant. Tap to write or change it.
   if (e.kind === "find" || e.kind === "answer") {
     const text = e.rec.note || "";
-    add(body, el("button", { class: "jl-line" + (text ? "" : " jl-empty"), type: "button", onclick: () => {
+    add(body, el("button", { class: "jl-line" + (text ? "" : " jl-empty"), type: "button", "data-bot": "journal-line", "data-bot-kind": e.kind, onclick: () => {
       promptModal({ title: e.title, label: "What is it?", value: text, multiline: true, confirmLabel: "Save",
         onConfirm: v => { lifecycle.setLine(rm, e.rec, v); rerender(); } });
     } }, text ? el("span", { class: "jl-said", text }) : el("span", { text: "What is it?" })));

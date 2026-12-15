@@ -260,7 +260,7 @@ function renderTabs(route) {
     }
     add(host, el("a", {
       class: "tab" + (t.id === activeTab ? " tab-on" : ""),
-      href: t.href,
+      href: t.href, "data-bot": "tab", "data-bot-tab": t.id,
       "aria-current": t.id === activeTab ? "page" : null
     }, icon(t.icon), el("span", { class: "tab-label", text: t.label }),
        badge ? el("span", { class: "tab-badge", text: badge }) : null));

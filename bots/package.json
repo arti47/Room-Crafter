@@ -1,0 +1,5 @@
+{
+  "type": "commonjs",
+  "private": true,
+  "description": "The play-bots adapter is CommonJS (the engine require()s it); the app project is ESM."
+}
