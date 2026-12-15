@@ -4,17 +4,18 @@
 
 // The newcomer's way to a room to play: Learn → Tutorial → Load the example rooms → a room.
 async function exampleRoom(u) {
-  if (u.attempt > 1 && (await u.sees("Continue"))) { await u.tap({ tag: "continue" }); return; }
+  if (u.attempt > 1 && (await u.sees("Continue"))) { await u.tap({ tag: "continue" }); await u.expect("[data-bot=room-menu]", "The room opens"); return; }
   await u.tap("Learn");
   await u.tap("Tutorial");
   await u.tap("Load the example rooms");
   await u.tap({ tag: "map-room" });
+  await u.expect("[data-bot=room-menu]", "The room opens");
 }
 
 module.exports = {
   firstLaunch: true,          // every task starts as a first launch: the welcome is part of the job
   tasks: [
-    { id: "first-room", goal: "Start a crawl and make the first room's Areas", budget: { taps: 22, seconds: 150 },
+    { id: "first-room", goal: "Start a crawl and make the first room's Areas", budget: { taps: 24, seconds: 150 },   // six keywords, one roll and one name each (R1, R2)
       async run(u) {
         if (u.attempt === 1 || (await u.sees("Skip"))) { if (await u.sees("Skip")) await u.tap("Skip"); }
         await u.tap("Play");
@@ -24,11 +25,14 @@ module.exports = {
         await u.tap({ tag: "map-next" });
         await u.type("What is this room?", "The antechamber");
         await u.tap("Start the keyword walk");
-        for (let n = 1; n <= 6; n++) {
+        // Up to two spare turns: a name typed but not yet made is not saved, so after a reload
+        // the person types it again (the card is still there).
+        for (let n = 1, tries = 0; n <= 6 && tries < 8; tries++) {
           if (await u.sees("Go to the room")) break;
           if (await u.sees("Roll keyword " + n)) await u.tap("Roll keyword " + n, { result: true });
-          await u.type({ css: "[data-bot=area-name]" }, "Area " + n);
+          await u.type("[data-bot=area-name]", "Area " + n);
           await u.tap("Make this an Area");
+          if ((await u.sees("Roll keyword " + (n + 1))) || (await u.sees("Go to the room"))) n++;
         }
         await u.expect("Go to the room", "The walk ends with the way into the room");
         await u.tap("Go to the room");
@@ -48,7 +52,7 @@ module.exports = {
         await exampleRoom(u);
         await u.tap({ tag: "plus" });
         await u.tap("Ask the GM");
-        await u.type("The question", "Is the strongbox trapped?");
+        await u.type("[data-bot=question-field]", "Is the strongbox trapped?");
         await u.tap("Ask", { result: true });
         await u.expect("[data-bot=answer][data-bot-working]", "The answer appears with its die");
         await u.tap("Good");
@@ -85,7 +89,24 @@ module.exports = {
   screens: ["Crawls", "Room", "Roll log", "The rules", "Settings"],
   update: { sw: "service-worker.js", prompt: ".toast" },
   undo: [{ id: "delete-room", what: "Delete a room by mistake",
-    async mistake(u) { if (await u.sees("Skip")) await u.tap("Skip"); await exampleRoom(u); await u.tap({ tag: "room-menu" }); await u.tap("Delete this room"); await u.tap("Delete the room"); },
+    // The undo check's u has text taps only (no tags, no expect): the newcomer's path by label.
+    async mistake(u) {
+      if (await u.sees("Skip")) await u.tap("Skip");
+      await u.tap("Learn"); await u.tap("Tutorial"); await u.tap("Load the example rooms");
+      await u.tap("A locksmith's back room"); await u.wait(600);
+      await u.tap("Room actions"); await u.tap("Delete this room"); await u.tap("Delete the room");
+    },
     undo: ["Undo"] }],
-  accept: [],
+  accept: [
+    { kind: "choice-overload", screen: "#/rules", why: "the rules library is a list of entries by design (T6, 14 entries in session order); search opens a match" },
+    { kind: "no-primary", screen: "#/rules", why: "a reference list: no entry is the next step" },
+    { kind: "choice-overload", screen: "#/learn/tutorial", why: "the tutorial is ten numbered stations (T8); each links to where it is done" },
+    { kind: "no-primary", screen: "#/learn/tutorial", why: "stations are read in order; none outranks another" },
+    { kind: "choice-overload", screen: "#/room/", why: "the ⋯ room menu holds the room's actions (P14); the stage's primary stays in the bar" },
+    { kind: "no-primary", screen: "#/room/", why: "flagged inside the ⋯ and + menu sheets, whose rows are peers; the room's primary is the pinned bar (P17)" },
+    { kind: "no-primary", screen: "#/journal/", why: "the journal is for reading; its chapters are peers (P16)" },
+    { kind: "no-primary", screen: "#/crawls", why: "the Continue hero and New crawl are the two ways in (P14/P17)" },
+    { kind: "jargon", screen: "#/rules", why: "the rules library names One-Page Mythic as the source of its entries (rule 9: Mythic rules badged); content unchanged" },
+    { kind: "dead-tap", screen: "#/crawls", why: "Skip to content moves keyboard focus to the screen; nothing visible changes by design" },
+  ],
 };

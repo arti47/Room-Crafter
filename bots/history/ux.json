@@ -1,0 +1,92 @@
+[
+ {
+  "at": "2026-12-15T16:11:17.636Z",
+  "ease": 95,
+  "fails": 17,
+  "warns": 142,
+  "ease:newbie": 95,
+  "ease:impatient": 95,
+  "ease:rules-veteran": 96,
+  "ease:large-text": 95,
+  "taps:search-an-area": 8,
+  "taps:read-the-journal": 7,
+  "byPersona": {
+   "newbie": 95,
+   "impatient": 95,
+   "rules-veteran": 96,
+   "large-text": 95
+  },
+  "kinds": {
+   "a11y": 59,
+   "error": 9,
+   "no-primary": 42,
+   "choice-overload": 29,
+   "jargon": 9,
+   "dead-tap": 2,
+   "blocked": 4,
+   "stall": 4,
+   "no-undo": 1,
+   "unvisited": 3
+  }
+ },
+ {
+  "at": "2026-12-15T17:30:57.844Z",
+  "ease": 95,
+  "fails": 5,
+  "warns": 162,
+  "ease:newbie": 95,
+  "ease:impatient": 96,
+  "ease:rules-veteran": 96,
+  "ease:large-text": 96,
+  "taps:first-room": 19,
+  "taps:search-an-area": 8,
+  "taps:read-the-journal": 7,
+  "byPersona": {
+   "newbie": 95,
+   "impatient": 96,
+   "rules-veteran": 96,
+   "large-text": 96
+  },
+  "kinds": {
+   "a11y": 75,
+   "no-primary": 43,
+   "dead-tap": 3,
+   "choice-overload": 29,
+   "jargon": 9,
+   "stall": 4,
+   "budget": 1,
+   "not-recovered": 2,
+   "no-undo": 1,
+   "unvisited": 3
+  }
+ },
+ {
+  "at": "2026-12-15T17:35:53.036Z",
+  "ease": 96,
+  "fails": 0,
+  "warns": 185,
+  "ease:newbie": 95,
+  "ease:impatient": 95,
+  "ease:rules-veteran": 97,
+  "ease:large-text": 96,
+  "taps:first-room": 19,
+  "taps:search-an-area": 8,
+  "taps:ask-the-gm": 9,
+  "taps:read-the-journal": 7,
+  "byPersona": {
+   "newbie": 95,
+   "impatient": 95,
+   "rules-veteran": 97,
+   "large-text": 96
+  },
+  "kinds": {
+   "a11y": 95,
+   "no-primary": 46,
+   "dead-tap": 4,
+   "choice-overload": 29,
+   "jargon": 9,
+   "not-recovered": 2,
+   "unvisited": 3
+  }
+ }
+]

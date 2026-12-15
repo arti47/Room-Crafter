@@ -20,6 +20,7 @@ export function icon(name) {
 // phone that can buzz gives one short tick. Nothing about the roll changes.
 export function modal({ title, body, actions = [], onClose, result = false }) {
   closeModal();
+  clearPlainToast();
   const prevFocus = document.activeElement;
 
   const card = el("div", { class: "modal-card" + (result ? " modal-result" : ""), role: "dialog", "aria-modal": "true",
@@ -141,6 +142,12 @@ export function promptModal({ title, label, value = "", multiline = false, confi
 }
 
 let toastTimer = null;
+// A sheet opening clears a toast with no button (it would sit over the sheet's
+// rows, A-99); a toast carrying Undo keeps its time.
+function clearPlainToast() {
+  const host = $("#toast-host");
+  if (host && host.firstChild && !host.querySelector(".toast-action")) { clearTimeout(toastTimer); clear(host); }
+}
 export function showToast(message, { action } = {}) {
   const host = $("#toast-host");
   if (!host) return;

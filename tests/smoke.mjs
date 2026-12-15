@@ -545,6 +545,18 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
   r.check("crawl: the map carries each room's state", (await page.$$eval("#screen .map-tile .map-sub", ns => ns.length)) > 0);
   r.check("plans drawn for show are pictures, not dead buttons (A-98)",
     (await page.$$eval("#screen .room-plan [role=button], #screen .room-plan [tabindex]", ns => ns.length)) === 0);
+  r.check("the room bar is a named landmark (A-100)", await page.evaluate(() => {
+    const h = document.getElementById("room-header-host");
+    return !!h && h.getAttribute("role") === "region" && !!h.getAttribute("aria-label");
+  }));
+  r.check("a sheet clears a plain toast and keeps an Undo toast (A-99)", await page.evaluate(async () => {
+    const ui = await import("./src/ui.js");
+    ui.showToast("plain"); ui.modal({ title: "t", body: document.createElement("p") });
+    const plainGone = !document.querySelector("#toast-host .toast"); ui.closeModal();
+    ui.showToast("undoable", { action: { label: "Undo", onClick() {} } }); ui.modal({ title: "t", body: document.createElement("p") });
+    const undoKept = !!document.querySelector("#toast-host .toast"); ui.closeModal();
+    return plainGone && undoKept;
+  }));
   await goto(page, site, "#/log");
   r.check("log: the heading comes before the Rolls/Distribution switch", await page.evaluate(() => {
     const h = document.querySelector("#screen h1"), nav = document.querySelector("#screen .section-nav, #screen nav");
