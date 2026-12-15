@@ -1,0 +1,50 @@
+[
+ {
+  "at": "2026-12-15",
+  "loadMs": 1402,
+  "fcp": 748,
+  "bytes": 171505,
+  "requests": 27,
+  "sessions": 20,
+  "msPerSession": 4746,
+  "heapMB": 2.9,
+  "storageKB": 53,
+  "fails": 4
+ },
+ {
+  "at": "2026-12-15",
+  "loadMs": 1405,
+  "fcp": 752,
+  "bytes": 171505,
+  "requests": 27,
+  "sessions": 20,
+  "msPerSession": 19438,
+  "heapMB": 3.3,
+  "storageKB": 2788,
+  "fails": 1
+ },
+ {
+  "at": "2026-12-15",
+  "loadMs": 1409,
+  "fcp": 760,
+  "bytes": 171958,
+  "requests": 27,
+  "sessions": 20,
+  "msPerSession": 19346,
+  "heapMB": 3.8,
+  "storageKB": 1145,
+  "fails": 0
+ },
+ {
+  "at": "2026-12-15",
+  "loadMs": 1417,
+  "fcp": 772,
+  "bytes": 171958,
+  "requests": 27,
+  "sessions": 20,
+  "msPerSession": 19505,
+  "heapMB": 3.8,
+  "storageKB": 1145,
+  "fails": 0
+ }
+]

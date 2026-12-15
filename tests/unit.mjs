@@ -734,6 +734,38 @@ check("the data check repairs a dangling room reference", () => {
 });
 
 // ── Report ───────────────────────────────────────────────────────────────────
+// ── A-97: undo history is bounded by size, and a full browser trims it, never your data.
+check("A-97 undo copies stay under the byte cap however long the campaign, newest kept", () => {
+  resetStorage();
+  const c = store.createCrawl("Big");
+  for (let i = 0; i < 40; i++) {
+    const r = store.createRoom(c.id, { label: "R" + i, roomType: "x".repeat(4000) }, 6);
+    store.snapshot("step " + i);
+    ok(r);
+  }
+  const undo = localStorage.getItem("rc.undo");
+  ok(undo.length <= data.UNDO_BYTES + 200000, "undo is " + undo.length + " bytes");
+  eq(store.lastUndo().label, "step 39");
+});
+check("A-97 a save at the storage limit drops old undo steps and still saves the data", () => {
+  resetStorage();
+  const c = store.createCrawl("Quota");
+  for (let i = 0; i < 5; i++) store.snapshot("s" + i);
+  const before = JSON.parse(localStorage.getItem("rc.undo")).length;
+  const real = localStorage.setItem.bind(localStorage);
+  const limit = [...localStorage.map.values()].reduce((a, v) => a + v.length, 0) + 10;
+  localStorage.setItem = (k, v) => {
+    const total = [...localStorage.map.entries()].reduce((a, [kk, vv]) => a + (kk === k ? 0 : vv.length), 0) + String(v).length;
+    if (total > limit) { const e = new Error("QuotaExceededError"); e.name = "QuotaExceededError"; throw e; }
+    real(k, v);
+  };
+  try {
+    store.updateCrawl(c.id, { name: "Quota, renamed with a longer name than before" });
+    eq(store.crawl(c.id).name, "Quota, renamed with a longer name than before");
+    ok(JSON.parse(localStorage.getItem("rc.undo") || "[]").length < before, "undo was not trimmed");
+  } finally { localStorage.setItem = real; }
+});
+
 // ── Home-screen icons (A-96): iOS ignores an SVG touch icon; Android wants PNGs.
 check("A-96 the manifest has 192 and 512 PNG icons and a maskable one, and every file exists", () => {
   const m = JSON.parse(readFileSync("manifest.json", "utf8"));

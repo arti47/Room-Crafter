@@ -2,7 +2,7 @@
 // Plain JSON throughout so the data outlives the app (template §5.1).
 import { uid } from "./core.js";
 import { normalizeRoom, normalizeCrawl, isComplete, areaWords } from "./derived.js";
-import { ROLL_LOG_CAP, UNDO_CAP } from "../data.js";
+import { ROLL_LOG_CAP, UNDO_CAP, UNDO_BYTES } from "../data.js";
 import { GOAL_PROGRESS } from "../data-house-roomtypes.js";
 import { all as allSettings, replaceAll as replaceSettings } from "./settings.js";
 
@@ -25,9 +25,24 @@ function read(key, fallback) {
     return raw === null ? fallback : JSON.parse(raw);
   } catch { return fallback; }
 }
+// A save that hits the storage limit gives up old undo steps — never your data —
+// and tries again (A-97).
 function write(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); return true; }
-  catch { return false; }
+  let text = JSON.stringify(value);
+  for (let tries = 0; tries < 25; tries++) {
+    try { localStorage.setItem(key, text); return true; }
+    catch {
+      if (key === K.undo) {              // the history itself: keep fewer steps (the newest stays)
+        if (!Array.isArray(value) || value.length <= 1) return false;
+        value = value.slice(0, -1); text = JSON.stringify(value); continue;
+      }
+      const stack = read(K.undo, []);
+      if (!stack.length) return false;
+      stack.pop();
+      try { localStorage.setItem(K.undo, JSON.stringify(stack)); } catch { localStorage.removeItem(K.undo); }
+    }
+  }
+  return false;
 }
 
 // ── Crawls ───────────────────────────────────────────────────────────────────
@@ -181,7 +196,10 @@ function stateBlob() {
 export function snapshot(label) {
   const stack = read(K.undo, []);
   stack.unshift({ label, ts: Date.now(), blob: stateBlob() });
-  write(K.undo, stack.slice(0, UNDO_CAP));
+  const kept = stack.slice(0, UNDO_CAP);
+  // Bounded by size as well as count: the newest step always stays (A-97).
+  while (kept.length > 1 && JSON.stringify(kept).length > UNDO_BYTES) kept.pop();
+  write(K.undo, kept);
 }
 export function lastUndo() {
   return read(K.undo, [])[0] || null;

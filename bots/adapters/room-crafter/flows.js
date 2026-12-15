@@ -72,12 +72,28 @@ async function startRoomFromCrawl(ctx, bot, budget) {
   return openNewRoom(ctx, bot, budget);
 }
 
+// Back to the room in play, the way a person does after a reload, a week away or another tab:
+// Home → Continue. A dialog left open (an unfinished new-room form) is closed first.
+async function resume(ctx, bot) {
+  if ((await ctx.screen.has("walk-state")) || (await ctx.screen.has("room-state"))) return true;
+  await ctx.screen.closeDialogs();
+  await tab(ctx, bot, "play");
+  if (await ctx.screen.has("continue")) { await ctx.screen.tap("continue"); await settle(ctx); return true; }
+  return false;
+}
+
 // ── The keyword walk (R1–R7) ─────────────────────────────────────────────────
 async function walk(ctx, bot) {
   const L = lean(ctx, bot);
+  await resume(ctx, bot);
   for (let guard = 0; guard < 20; guard++) {
     const w = await ctx.screen.read("walk-state");
-    if (!w) return ctx.find("stall", "The keyword walk is not on screen", "", bot);
+    if (!w) {
+      // Already walked (a reload landed on the room itself): nothing to do here.
+      const s = await ctx.screen.read("room-state");
+      if (s && s.state !== "building") return true;
+      return ctx.find("stall", "The keyword walk is not on screen", "", bot);
+    }
     if (w.done === "1") {
       await ctx.verify(bot, "area-range", R.walkDone(w));
       // R1/T1: every rolled keyword is its Room Descriptors word.
@@ -161,11 +177,14 @@ async function readFind(ctx, bot) {
     await settle(ctx);
     if (!(await ctx.screen.has("meaning"))) await ctx.find("stall", "Discover Meaning showed no words", "", bot);
   }
-  if ((await ctx.screen.has("another-word")) && chance(ctx, 0.3)) {
-    const before = R.list((await ctx.screen.read("meaning")).words, "|").length;
-    await ctx.screen.tap("another-word");   // the newest: the one in the open sheet
+  // Only the open sheet's own meaning: an earlier Area's "+ Action" sits behind it on the sheet.
+  const inSheet = '[data-bot="dialog"] [data-bot="another-word"]';
+  const sheetWords = () => ctx.page.$eval('[data-bot="dialog"] [data-bot="meaning"]', (e) => e.dataset.botWords.split("|").length).catch(() => null);
+  if ((await ctx.page.$(inSheet)) && chance(ctx, 0.3)) {
+    const before = await sheetWords();
+    await ctx.page.click(inSheet);
     await settle(ctx);
-    const after = R.list((await ctx.screen.read("meaning")).words, "|").length;
+    const after = await sheetWords();
     await ctx.verify(bot, "mythic-another-word", after === before + 1 ? [] : [{ message: `Another word took the meaning from ${before} to ${after} words; it should add one` }]);
   }
   await writeLine(ctx, bot);
@@ -301,6 +320,7 @@ async function done(ctx, bot) {
 }
 
 async function playRoom(ctx, bot, mythicOn) {
+  await resume(ctx, bot);
   await describe(ctx, bot);
   await encounter(ctx, bot, mythicOn);
   await search(ctx, bot);
@@ -309,6 +329,8 @@ async function playRoom(ctx, bot, mythicOn) {
 }
 
 async function nextRoom(ctx, bot, budget) {
+  await resume(ctx, bot);
+  await stage(ctx, bot, "done");
   if (!(await ctx.need(bot, "next-room", null, "Next room in this crawl"))) return false;
   await settle(ctx);
   // R28: the next room inherits the budget — the form opens on it.

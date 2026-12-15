@@ -76,6 +76,9 @@ export function roomPlan(room, { onPick } = {}) {
   const rowH = 22, pad = 8, gap = 6, W = 120;
   const H = pad * 2 + rows.length * rowH + (rows.length - 1) * gap + 4;
   const gen = !!room.generalArea;
+  // Controls only when something listens (A-98): a plan drawn for show is one
+  // labelled picture, with no Tab stops and no buttons that do nothing.
+  const ctl = onPick ? ' tabindex="0" role="button"' : "";
   let h = hash(room.id), blocks = "", idx = 0;
   rows.forEach((count, r) => {
     const inner = W - pad * 2 - 6;
@@ -91,7 +94,7 @@ export function roomPlan(room, { onPick } = {}) {
       const done = !!a.search;
       const tone = done ? findTone(a.search) : "";
       blocks += '<g class="plan-area' + (done ? " done" : "") + (tone ? " " + tone : "") + '" data-area="' + esc(a.id) +
-        '" tabindex="0" role="button" aria-label="' + esc("Area " + (idx + 1) + ": " + a.name + (done ? ", searched" : ", not searched")) + '">' +
+        '"' + ctl + (onPick ? ' aria-label="' + esc("Area " + (idx + 1) + ": " + a.name + (done ? ", searched" : ", not searched")) + '"' : "") + '>' +
         '<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + w.toFixed(1) + '" height="' + bh + '" rx="2.5"/>' +
         '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (y + bh / 2 + 2.6) + '">' + (idx + 1) + "</text></g>";
       x += w + gap;
@@ -100,14 +103,14 @@ export function roomPlan(room, { onPick } = {}) {
   });
   const doorX = 20 + (hash(room.id) % 60);
   const markup = '<svg viewBox="0 0 ' + W + " " + H + '">' +
-    '<g class="plan-room' + (gen ? " done" : "") + '" data-area="__general" tabindex="0" role="button" aria-label="' +
-    esc("The General Area" + (gen ? ", searched" : ", not searched")) + '">' +
+    '<g class="plan-room' + (gen ? " done" : "") + '" data-area="__general"' + ctl +
+    (onPick ? ' aria-label="' + esc("The General Area" + (gen ? ", searched" : ", not searched")) + '"' : "") + '>' +
     '<rect class="plan-floor" x="3" y="3" width="' + (W - 6) + '" height="' + (H - 6) + '" rx="3"/>' +
     '<path class="plan-door" d="M' + doorX + " " + (H - 3) + "h14\"/></g>" + blocks + "</svg>";
   const searched = areas.filter(a => a.search).length;
   const wrap = svgWrap("room-plan", markup,
     "Plan of the room: " + searched + " of " + n + " Areas searched, General Area " + (gen ? "searched" : "not searched"));
-  wrap.setAttribute("role", "group");
+  wrap.setAttribute("role", onPick ? "group" : "img");
   if (onPick) {
     const pick = e => {
       const g = e.target.closest("[data-area]");

@@ -543,6 +543,8 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
   await goto(page, site, "#/crawl/" + rm.crawlId);
   r.check("crawl: Journal and Print sit beside the name", !!(await page.$(".crawl-title-row a[href^='#/journal/']")) && !!(await page.$(".crawl-title-row a[href^='#/print/crawl/']")));
   r.check("crawl: the map carries each room's state", (await page.$$eval("#screen .map-tile .map-sub", ns => ns.length)) > 0);
+  r.check("plans drawn for show are pictures, not dead buttons (A-98)",
+    (await page.$$eval("#screen .room-plan [role=button], #screen .room-plan [tabindex]", ns => ns.length)) === 0);
   await goto(page, site, "#/log");
   r.check("log: the heading comes before the Rolls/Distribution switch", await page.evaluate(() => {
     const h = document.querySelector("#screen h1"), nav = document.querySelector("#screen .section-nav, #screen nav");

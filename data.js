@@ -83,6 +83,9 @@ export const BUDGETS = [
 export const MAX_COMBINE = 2; // Ruling A7: combinations cap at two keywords.
 export const ROLL_LOG_CAP = 200;
 export const UNDO_CAP = 20;
+// Undo copies are whole-state snapshots; past this many bytes the oldest go (the newest always
+// stays), so a long campaign never fills the browser's storage with history (A-97).
+export const UNDO_BYTES = 1024 * 1024;
 
 // ── T6 · Rules library ───────────────────────────────────────────────────────
 // Paraphrased. `cite` points at the section of docs/room-crafter-rules.md.
