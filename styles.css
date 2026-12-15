@@ -1555,3 +1555,10 @@ body.in-room #room-header-host { top: 0; }
 .pt-step-link { width: 100%; text-align: left; min-height: 40px; padding: 6px 10px; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; }
 .pt-bar-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 @media print { #pt-overlay { display: none !important; } }
+
+/* UI checks (play-bots, 2026-12-15) */
+/* Stage labels under the room bar's icons were 9px: 11px, and they follow the text-size setting. */
+.room-bar .step-label, .stepper .step-label { font-size: calc(11px * var(--text-scale, 1)); }
+/* Chips with words that can grow (a translation, the largest text size) wrap inside the chip. */
+.progress-pick .choice, .details-block .choice, .find .choice { min-width: 0; }
+.progress-pick .choice-main, .details-block .choice-main, .find .choice-main { white-space: normal; text-align: center; overflow-wrap: anywhere; }

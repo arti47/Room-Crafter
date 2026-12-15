@@ -155,6 +155,14 @@ module.exports = {
         return u.read("keyword");
       },
       expect: (k) => is(k.canDrop, "0", "three keywords, 1+2 combined, dropping 3 (would leave 1 Area) is offered") },
+    { id: "three-drop-allowed", kind: "edge", rule: "area-range", cite: BOOK + " — §2 Variant; ruling A17",
+      async run(u) {
+        await u.dice(D(7, 8, 9));
+        for (let i = 0; i < 2; i++) { await u.tap("roll-keyword"); await u.type("area-name", "A" + i); await u.tap("make-area"); await u.wait(60); }
+        await u.tap("roll-keyword"); await u.wait(60);
+        return u.read("keyword");
+      },
+      expect: (k) => is(k.canDrop, "1", "three keywords, two Areas made, dropping the last (leaves 2, the §2 minimum) is offered") },
     // §11: the article's two worked examples, keyword by keyword.
     ...[["helen", ["Symbol", "Sparse", "Crammed", "Pristine", "Medicine", "Busy"]],
         ["bunker-23", ["Device", "Information", "Storage", "Wall", "Symbol", "Furniture"]]].map(([id, words]) => ({

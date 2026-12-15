@@ -74,6 +74,9 @@ to the rule ledger in CLAUDE.md §5.
     Tap it.
     **Check:** the toast says "Dropped…". The walk ends; the facts chips read
     6 of 6 rolled with 3–6 Areas (R6). **Go to the room** opens on **Describe**.
+    (Ruling A17: had keyword 5 been carried into 6, Drop would remove only 6 —
+    keyword 5 stays on the card to be made an Area — and Drop is never offered
+    when it would leave fewer Areas than the budget's minimum.)
 
 ### B3. Describe and encounter (R8, R9, R10, R31, R32, R35)
 12. **Describe it** → write two sentences, mentioning something that is *not*

@@ -77,7 +77,7 @@ export const PLAYTEST_STEPS = [
   "part": "Part B — Crawl 1, Mythic on: the full procedure",
   "section": "B2. Room 1 — six keywords, every walk permission",
   "do": "Roll 4 and 5 and make each an Area. Roll **6**.",
-  "check": "**Check (R5):** \"Drop it and finish\" appears only now, on the last keyword. Tap it. **Check:** the toast says \"Dropped…\". The walk ends; the facts chips read 6 of 6 rolled with 3–6 Areas (R6). **Go to the room** opens on **Describe**."
+  "check": "**Check (R5):** \"Drop it and finish\" appears only now, on the last keyword. Tap it. **Check:** the toast says \"Dropped…\". The walk ends; the facts chips read 6 of 6 rolled with 3–6 Areas (R6). **Go to the room** opens on **Describe**. (Ruling A17: had keyword 5 been carried into 6, Drop would remove only 6 — keyword 5 stays on the card to be made an Area — and Drop is never offered when it would leave fewer Areas than the budget's minimum.)"
  },
  {
   "n": 12,
