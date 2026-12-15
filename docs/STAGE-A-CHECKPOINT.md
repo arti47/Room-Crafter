@@ -208,6 +208,7 @@ named combatants, wake lock (a room takes two minutes), GM hand-off privacy.
 | A14 | Is "room complete" reachable if the player skips searches? | Only Areas actually rolled count. A room with unsearched Areas shows as *described, not searched* — a distinct, legitimate state, not an incomplete one |
 | A15 | Build a GM screen? | No. The tool is GM-less by construction; there is no second seat to serve. If you play with a GM who uses it, the whole app is already their screen |
 | A16 | *(added after Stage B, when the owner supplied the source)* Which emulator resolves the Fate Questions the article defers? | **One-Page Mythic**, not Mythic GME 2e. It answers all three blocked surfaces, and it has **no Chaos Factor** — the odds row is the only input to the chart. That is a real difference from the engine the article assumes, taken deliberately: a chaos track is a campaign-pacing device and a room takes two minutes. Behind `Settings.useMythic`, on by default |
+| A17 | *(added 2026-12-15, found by the play bots, owner approved)* §2: "If the last Keyword yields nothing, drop it." When the last keyword sits on the card with one carried into it, what does Drop remove — and may it leave fewer Areas than §2's range? | **Only the last keyword.** A keyword carried into it stays on the card and is made an Area. Drop is refused when it would end the walk under the budget's minimum (§2: 3–6 Areas, 2–3 at three keywords). Before this, Drop removed the whole carried pair, and a six-keyword room could end with two Areas, a three-keyword room with one |
 
 ---
 

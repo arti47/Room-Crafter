@@ -79,7 +79,7 @@ function questBanner(c) {
     });
   };
   if (!c.explorer && !c.goal) {
-    return el("button", { class: "quest quest-empty", type: "button", onclick: edit },
+    return el("button", { class: "quest quest-empty", type: "button", "data-bot": "quest", onclick: edit },
       icon("flag"), el("span", { text: "Add an explorer and a goal" }), houseAidBadge("house rule"));
   }
   return el("button", { class: "quest", type: "button", "data-bot": "quest", onclick: edit },

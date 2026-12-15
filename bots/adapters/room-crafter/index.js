@@ -14,11 +14,12 @@ const BUDGET = { solo: 6, plain: 6, crawl3: 3 };
 // The app's one die is core.d100: it reads ONE byte from crypto.getRandomValues (values 0–199
 // kept, face = byte % 100 + 1). This hook, adapter-only, answers those one-byte reads from a
 // queue of set faces (rulebook.setDice) or else from Math.random, which play-bots seeds per run —
-// so bot runs replay exactly. Every other use of getRandomValues (ids, salts) is untouched.
+// so bot runs replay exactly. window.__pbRealDice hands the die back to crypto (fairness checks).
+// Every other use of getRandomValues (ids, salts) is untouched.
 const DICE_HOOK = `(() => { if (window.__pbDiceHook) return; window.__pbDiceHook = true; window.__pbDice = window.__pbDice || [];
   const orig = crypto.getRandomValues.bind(crypto);
   crypto.getRandomValues = function (a) {
-    if (a instanceof Uint8Array && a.length === 1) {
+    if (a instanceof Uint8Array && a.length === 1 && !window.__pbRealDice) {
       if (window.__pbDice.length) { a[0] = (window.__pbDice.shift() - 1) % 100; return a; }
       a[0] = Math.floor(Math.random() * 200); return a;
     }
@@ -90,6 +91,16 @@ module.exports = {
     { id: "multi-three", rule: "multi-element", file: "src/roller.js", find: "for (let i = 0; i < 2; i++) {", replace: "for (let i = 0; i < 3; i++) {" },
     { id: "carry-three", rule: "combine-cap", file: "data.js", find: "export const MAX_COMBINE = 2;", replace: "export const MAX_COMBINE = 3;" },
   ],
+
+  // Rules checks (npx play-bots rules): dice fairness, edges and worked examples with set dice,
+  // random walks, planted number changes — rulebook.js.
+  rulebook: require("./rulebook"),
+
+  // UI checks (npx play-bots ui): every main screen as approved pictures — ui.js.
+  ui: require("./ui"),
+
+  // UX bots (npx play-bots ux): tasks by visible label, rulebook words — ux.js.
+  ux: require("./ux"),
 
   screenMap: {},
   styleHints: {
