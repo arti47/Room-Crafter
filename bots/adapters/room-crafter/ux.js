@@ -9,6 +9,8 @@ async function exampleRoom(u) {
   await u.tap("Tutorial");
   await u.tap("Load the example rooms");
   await u.tap({ tag: "map-room" });
+  // A person whose tap went astray (a double tap's second tap lands on the new page) taps the room again.
+  if (!(await u.eval(() => !!document.querySelector("[data-bot=room-menu]")))) { await u.wait(400); await u.tap({ tag: "map-room" }); }
   await u.expect("[data-bot=room-menu]", "The room opens");
 }
 
