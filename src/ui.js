@@ -70,6 +70,16 @@ export function modal({ title, body, actions = [], onClose, result = false }) {
   const back = el("div", { class: "modal-backdrop", onclick: e => {
     if (e.target === back) closeModal();
   } }, card);
+  // The second tap of a double tap lands on the sheet that the first opened: a
+  // tap within 350 ms, at the spot of the tap that opened it, with nothing typed
+  // in between, is ignored (A-102). Keys are never ignored (detail 0).
+  const openedAt = performance.now(), opener = lastTap && openedAt - lastTap.t < 1000 ? lastTap : null;
+  let typed = false;
+  back.addEventListener("input", () => { typed = true; }, true);
+  back.addEventListener("click", e => {
+    if (e.detail > 0 && opener && !typed && performance.now() - openedAt < SHEET_SETTLE_MS &&
+      Math.hypot(e.clientX - opener.x, e.clientY - opener.y) < 48) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
 
   function onKey(e) {
     if (e.key === "Escape") { e.preventDefault(); closeModal(); return; }
@@ -141,6 +151,10 @@ export function promptModal({ title, label, value = "", multiline = false, confi
   });
 }
 
+const SHEET_SETTLE_MS = 350;
+// Where and when the last pointer tap landed, read by modal() for A-102.
+let lastTap = null;
+if (typeof document !== "undefined") document.addEventListener("click", e => { if (e.detail > 0) lastTap = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
 let toastTimer = null;
 // A sheet opening clears a toast with no button (it would sit over the sheet's
 // rows, A-99); a toast carrying Undo keeps its time.

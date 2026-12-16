@@ -88,5 +88,111 @@
    "not-recovered": 2,
    "unvisited": 3
   }
+ },
+ {
+  "at": "2026-12-15T23:45:14.088Z",
+  "ease": 100,
+  "fails": 11,
+  "warns": 105,
+  "ease:newbie": 100,
+  "ease:non-rpg": 100,
+  "ease:rpg-veteran": 100,
+  "ease:rules-veteran": 100,
+  "ease:gm": 100,
+  "ease:child": 100,
+  "ease:parent-child": 100,
+  "ease:second-language": 100,
+  "ease:impatient": 100,
+  "ease:cautious": 100,
+  "ease:lost": 100,
+  "ease:skimmer": 100,
+  "ease:chaos": 100,
+  "ease:large-text": 100,
+  "ease:screen-reader": 100,
+  "ease:one-handed": 100,
+  "ease:small-phone": 100,
+  "ease:tablet": 99,
+  "ease:colour-blind": 100,
+  "ease:low-light": 100,
+  "ease:keyboard": 99,
+  "ease:voice": 99,
+  "ease:bad-network": 100,
+  "taps:first-room": 19,
+  "taps:search-an-area": 8,
+  "taps:ask-the-gm": 9,
+  "taps:read-the-journal": 7,
+  "byPersona": {
+   "newbie": 100,
+   "non-rpg": 100,
+   "rpg-veteran": 100,
+   "rules-veteran": 100,
+   "gm": 100,
+   "child": 100,
+   "parent-child": 100,
+   "second-language": 100,
+   "impatient": 100,
+   "cautious": 100,
+   "lost": 100,
+   "skimmer": 100,
+   "chaos": 100,
+   "large-text": 100,
+   "screen-reader": 100,
+   "one-handed": 100,
+   "small-phone": 100,
+   "tablet": 99,
+   "colour-blind": 100,
+   "low-light": 100,
+   "keyboard": 99,
+   "voice": 99,
+   "bad-network": 100
+  },
+  "kinds": {
+   "a11y": 90,
+   "reading-level": 1,
+   "stall": 6,
+   "no-feedback": 5,
+   "lost-place": 3,
+   "dead-tap": 3,
+   "jargon": 2,
+   "far-by-keyboard": 3,
+   "label-not-in-name": 3,
+   "unvisited": 3
+  }
+ },
+ {
+  "at": "2026-12-16T00:03:15.071Z",
+  "ease": 100,
+  "fails": 3,
+  "warns": 0,
+  "ease:impatient": 100,
+  "ease:small-phone": 100,
+  "byPersona": {
+   "impatient": 100,
+   "small-phone": 100
+  },
+  "kinds": {
+   "stall": 3,
+   "unvisited": 3
+  }
+ },
+ {
+  "at": "2026-12-16T00:12:32.082Z",
+  "ease": 100,
+  "fails": 0,
+  "warns": 62,
+  "ease:impatient": 100,
+  "ease:newbie": 100,
+  "taps:first-room": 19,
+  "taps:search-an-area": 8,
+  "taps:ask-the-gm": 9,
+  "taps:read-the-journal": 7,
+  "byPersona": {
+   "impatient": 100,
+   "newbie": 100
+  },
+  "kinds": {
+   "a11y": 62,
+   "unvisited": 3
+  }
  }
 ]

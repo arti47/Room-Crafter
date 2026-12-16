@@ -549,6 +549,31 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
     const h = document.getElementById("room-header-host");
     return !!h && h.getAttribute("role") === "region" && !!h.getAttribute("aria-label");
   }));
+  r.check("a toast lets taps through, its Undo still takes them (A-101)", await page.evaluate(async () => {
+    const ui = await import("./src/ui.js");
+    ui.showToast("undoable", { action: { label: "Undo", onClick() {} } });
+    const t = document.querySelector("#toast-host .toast"), a = t.querySelector(".toast-action");
+    const ok = getComputedStyle(t).pointerEvents === "none" && getComputedStyle(a).pointerEvents === "auto";
+    document.getElementById("toast-host").replaceChildren();
+    return ok;
+  }));
+  r.check("a double tap does not close the sheet it opened (A-102)", await page.evaluate(async () => {
+    const ui = await import("./src/ui.js");
+    const b = document.createElement("button"); b.textContent = "open";
+    b.style.cssText = "position:fixed;left:150px;top:300px;z-index:1";
+    b.onclick = () => ui.modal({ title: "t", body: document.createElement("p") });
+    document.body.append(b);
+    const tap = (target) => target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, clientX: 160, clientY: 310 }));
+    tap(b);
+    const back = document.querySelector(".modal-backdrop");
+    tap(back);
+    const survived = !!document.querySelector(".modal-backdrop");
+    await new Promise(res => setTimeout(res, 400));
+    const again = document.querySelector(".modal-backdrop"); if (again) tap(again);
+    const closesLater = !document.querySelector(".modal-backdrop");
+    b.remove(); ui.closeModal();
+    return survived && closesLater;
+  }));
   r.check("a sheet clears a plain toast and keeps an Undo toast (A-99)", await page.evaluate(async () => {
     const ui = await import("./src/ui.js");
     ui.showToast("plain"); ui.modal({ title: "t", body: document.createElement("p") });

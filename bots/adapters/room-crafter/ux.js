@@ -20,19 +20,20 @@ module.exports = {
         if (u.attempt === 1 || (await u.sees("Skip"))) { if (await u.sees("Skip")) await u.tap("Skip"); }
         await u.tap("Play");
         await u.tap("New crawl");
-        await u.type("What are you exploring?", "The tomb under the mill");
-        await u.tap("Create");
+        // An impatient person may close the name prompt; the crawl is then made untitled.
+        if (await u.sees("Create")) { await u.type("What are you exploring?", "The tomb under the mill"); await u.tap("Create"); }
         await u.tap({ tag: "map-next" });
         await u.type("What is this room?", "The antechamber");
         await u.tap("Start the keyword walk");
-        // Up to two spare turns: a name typed but not yet made is not saved, so after a reload
-        // the person types it again (the card is still there).
-        for (let n = 1, tries = 0; n <= 6 && tries < 8; tries++) {
-          if (await u.sees("Go to the room")) break;
-          if (await u.sees("Roll keyword " + n)) await u.tap("Roll keyword " + n, { result: true });
-          await u.type("[data-bot=area-name]", "Area " + n);
-          await u.tap("Make this an Area");
-          if ((await u.sees("Roll keyword " + (n + 1))) || (await u.sees("Go to the room"))) n++;
+        // Read the card, not a count: a name typed but not made is lost on a reload, and a
+        // double tap on the pinned bar rolls the next keyword (P13: the roll is the roll).
+        const card = () => u.eval(() => ({ roll: !!document.querySelector("[data-bot=roll-keyword]"),
+          name: !!document.querySelector("[data-bot=area-name]"), done: !!document.querySelector("[data-bot=go-room]") }));
+        for (let tries = 0, n = 1; tries < 14; tries++) {
+          const c = await card();
+          if (c.done) break;
+          if (c.roll) { await u.tap({ tag: "roll-keyword" }, { result: true }); continue; }
+          if (c.name) { await u.type("[data-bot=area-name]", "Area " + n++); await u.tap("Make this an Area"); }
         }
         await u.expect("Go to the room", "The walk ends with the way into the room");
         await u.tap("Go to the room");
