@@ -759,3 +759,20 @@ Walk at 390/390-dark/900, mid-crawl and stress seeds. Rules untouched.
 **A-95 · The bar's encounter Ask split apart.** "Ask: is there an encounter? (", the odds, ")" were three flex items inside `.btn` and wrapped as separate pieces. Introduced by A-74; seen in the playtest panel screenshot. *Fix:* one inline span. *Guard:* "one Ask: the label reads as one line of text" — its first version counted elements, passed on the broken markup, and was corrected to count nodes; now watched go red.
 
 **A-96 · No icon on the home screen.** The manifest and the touch icon pointed only at `icon.svg`; iOS never uses an SVG touch icon and Android's installer wants 192/512 PNGs, so the installed app could show a blank or a letter. *Fix:* `icons/` generated from the same mark (`tools/gen-icons.mjs`), listed in the manifest (any + maskable), the `<head>` and the worker's shell. *Guards:* two unit checks, watched go red on the old files.
+
+## Play bots (2026-12-15, P20)
+
+play-bots 1.7.0 ported to this app (`bots/adapters/room-crafter/`). The app carries `data-bot` attributes for the bots to read; they change nothing visible. Every finding below came from a bot run and was fixed with the owner's approval. No table changed, and no rule changed except A17, which is a ruling.
+
+- **A17 · Dropping the last keyword could leave too few Areas.** The bots found 6 keywords → 2 Areas and 3 → 1. The article's ranges are 3–6 and 2–3. *Ruling A17 (owner: "Drop only the last"):* the final keyword may be dropped only if the Areas left still meet the budget's minimum. The refusal says how many Areas would be left. *Guards:* unit "A17 every carry/make/drop path ends in the book's Area range…" (budgets 6 and 3, exhaustive); rules cases `drop-keeps-carried`, `three-no-drop-below`, `three-drop-allowed`.
+- **A-97 · Storage grew ~144 KB a session.** The undo stack held 20 full snapshots. *Fix:* the stack is also capped by size (`UNDO_BYTES`, 1 MB, newest kept). A quota error trims undo, never data. *Guards:* unit "A-97 undo copies stay under the byte cap…" and "A-97 a save at the storage limit drops old undo steps and still saves the data".
+- **A-98 · Plans drawn for show were focusable buttons that did nothing.** `roomPlan` without `onPick` is now `role="img"` with no tab stops. *Guard:* smoke "plans drawn for show are pictures, not dead buttons (A-98)".
+- **UI pokes.** Stage labels were 9px; now 11px. Long words overflowed the progress, detail and find chips; they now wrap.
+- **A-99 · A toast sat over a sheet's rows.** "Example rooms loaded…" covered "Ask the GM" in the + menu. *Fix:* opening a sheet clears a toast that has no button; an Undo toast keeps its time. *Guard:* smoke "a sheet clears a plain toast and keeps an Undo toast (A-99)".
+- **A-100 · The room bar sat outside every landmark** (axe `region`). `#room-header-host` is now `role="region" aria-label="Room"`. *Guard:* smoke "the room bar is a named landmark (A-100)".
+- **A-101 · On a 320px phone a toast covered the crawl map's tiles**, so a tap on a room did nothing. *Fix:* toasts let taps through; only their Undo button takes them. *Guard:* smoke "a toast lets taps through… (A-101)".
+- **A-102 · A double tap closed the sheet it had just opened.** *Fix:* a tap within 350 ms of opening, at the same spot as the opening tap, with nothing typed since, is ignored. Keyboard input is never ignored. *Guard:* smoke "a double tap does not close the sheet it opened (A-102)", watched go red.
+
+**Left as decided, not fixed:** a double tap on "Make this an Area" also rolls the next keyword, because the pinned primary becomes Roll (P13: the roll is the roll). Zoom is locked (axe `meta-viewport`, §6.2 LOCKED); the text-size control is the remedy. Accepted in `ux.accept`, each with its reason: the rules library and tutorial are lists; the ⋯ and + menus and the journal have peer rows; the Mythic name in the rules library is the source's own; the skip link moves focus only.
+
+**Owed:** page numbers for the 20 rules that cite only article sections. The One-Page Mythic sheet is needed to close the two rule gaps, `mythic-chart` and `mythic-meaning`.

@@ -99,6 +99,27 @@ and why, the extraction and traceability ledgers, and the roadmap.
 `docs/rules/` maps every rule to the code that applies it and the test that
 proves it. `docs/AUDIT.md` is the findings log.
 
+## Play bots
+
+[play-bots](https://github.com/arti47/play-bots) 1.7.0 plays the app in a real browser. The adapter is in
+`bots/adapters/room-crafter/`: `index.js` covers modes, play and invariants, `referee.js` reads the
+rules from `docs/room-crafter-rules.md`, `rulebook.js` holds the rules cases with set dice,
+`ui.js` the screens to photograph, and `ux.js` the tasks people do. The bots find controls by
+`data-bot` attributes, which change nothing on screen.
+
+```
+npm run bots:quick     # a short play session, every invariant
+npm run bots:health    # long sessions: growth, storage, errors (save: npx play-bots health save v<cache>)
+npm run bots:rules     # the rulebook: set-dice cases, dice fairness, random walks, planted changes
+npm run bots:ui        # 72 pictures, compared with bots/approved/ui/ (approve only after looking)
+npm run bots:ux        # four personas do four tasks, three times each
+npm run bots:ux:all    # all 23 personas, keyboard and voice included
+npm run bots:trends    # how the runs have moved over time
+```
+
+Commit `bots/saves/`, `bots/history/`, `bots/approved/` and the adapter. Reports
+(`bots/reports/`) are not committed.
+
 ## Licensing
 
 This is a personal play aid, built from the owner's own copies of the magazine
