@@ -25,5 +25,14 @@
   "fresh": 72,
   "fails": 0,
   "warns": 1
+ },
+ {
+  "at": "2026-12-25T08:23:15.735Z",
+  "pictures": 72,
+  "same": 22,
+  "changed": 50,
+  "fresh": 0,
+  "fails": 50,
+  "warns": 1
  }
 ]

@@ -4,5 +4,11 @@
   "fails": 0,
   "warns": 1,
   "exercised": 12
+ },
+ {
+  "at": "2026-12-25T08:09:00.753Z",
+  "fails": 0,
+  "warns": 0,
+  "exercised": 12
  }
 ]
