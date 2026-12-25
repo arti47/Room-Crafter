@@ -101,6 +101,7 @@ module.exports = {
 
   // UX bots (npx play-bots ux): tasks by visible label, rulebook words — ux.js.
   ux: require("./ux"),
+  understand: require("./understand"),
 
   screenMap: {},
   styleHints: {
