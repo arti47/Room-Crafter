@@ -105,7 +105,7 @@ export const PLAYTEST_STEPS = [
   "part": "Part B — Crawl 1, Mythic on: the full procedure",
   "section": "B3. Describe and encounter",
   "do": "Tap **Ask: is there an encounter? (Likely)**.",
-  "check": "**Check (R35):** one die, the answer with \"at Likely\", the band strip with the roll marked. A double (11, 22 … 99) also shows a **Random Event** with two words (R32) — note it if it happens. Type a line under \"What is it?\" → **Good**."
+  "check": "**Check (R35):** one die, the answer with \"at Likely\", the band strip with the roll marked. A double (11, 22 … 99) also shows a **Random Event** with two words (R32) — note it if it happens. Type a line under \"What does it mean?\" → **Save**."
  },
  {
   "n": 16,

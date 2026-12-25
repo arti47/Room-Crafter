@@ -47,7 +47,7 @@ module.exports = {
         await u.tap("Search");
         await u.tap({ css: "[data-bot=plan-area]:not(.done)" }, { result: true });
         await u.expect("[data-bot=find][data-bot-working]", "A search shows what was found");
-        await u.tap("Good");
+        await u.tap("Save");
       } },
     { id: "ask-the-gm", goal: "Ask a yes/no question about the room", budget: { taps: 11, seconds: 70 },
       async run(u) {
@@ -58,7 +58,7 @@ module.exports = {
         await u.type("[data-bot=question-field]", "Is the strongbox trapped?");
         await u.tap("Ask", { result: true });
         await u.expect("[data-bot=answer][data-bot-working]", "The answer appears with its die");
-        await u.tap("Good");
+        await u.tap("Save");
       } },
     { id: "read-the-journal", goal: "Read the crawl's journal", budget: { taps: 8, seconds: 45 },
       async run(u) {

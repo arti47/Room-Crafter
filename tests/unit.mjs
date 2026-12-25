@@ -39,6 +39,11 @@ const mythic = await import("../src/mythic.js");
 const mdata = await import("../data-mythic.js");
 
 // ── Tables (T1–T5) ───────────────────────────────────────────────────────────
+check("B-4 an unsearched room's badge never claims it was described", () => {
+  const room = { areas: [{ id: "a", name: "x" }], keywords: [], budget: 6 };
+  const label = derived.STATE_LABEL[derived.searchState(room)];
+  if (/describ/i.test(label)) throw new Error(label);
+});
 check("T1 Room Descriptors has 100 unique rows", () => {
   eq(data.ROOM_DESCRIPTORS.length, 100);
   eq(new Set(data.ROOM_DESCRIPTORS).size, 100);

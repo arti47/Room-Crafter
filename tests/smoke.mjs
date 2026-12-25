@@ -86,13 +86,13 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
 
   await page.click("#action-bar-host .btn-primary");                    // New crawl
   await page.fill("#prompt-field", "Smoke crawl");
-  await page.click(".modal-actions .btn-primary");
+  await page.click(".modal-actions .btn:first-child");
   r.check("e2e: crawl created", await until(page, () => location.hash.startsWith("#/crawl/")));
 
   await page.click("#action-bar-host .btn-primary");                    // First room
   await page.fill("#nr-label", "The smoke room");
   await page.click(".choice-row .choice:nth-child(2)");                 // three keywords
-  await page.click(".modal-actions .btn-primary");
+  await page.click(".modal-actions .btn:first-child");
   r.check("e2e: wizard opened", await until(page, () => location.hash.startsWith("#/wizard/")));
 
   for (let step = 0; step < 3; step++) {
@@ -114,7 +114,7 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
   await page.click("#screen .block:nth-of-type(1) .btn-quiet");
   await until(page, () => !!document.querySelector("#prompt-field"));
   await page.fill("#prompt-field", "Smoke and old paper.");
-  await page.click(".modal-actions .btn-primary");
+  await page.click(".modal-actions .btn:first-child");
   r.check("e2e: description saved",
     await until(page, () => document.body.textContent.includes("Smoke and old paper.")));
 
@@ -138,7 +138,7 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
   const answerText = await page.$eval(".modal-card", n => n.textContent);
   r.check("e2e: the answer names the odds it was asked at", /Likely/.test(answerText), answerText.slice(0, 80));
   r.check("e2e: the answer shows its die", /\d/.test(answerText));
-  await page.click(".modal-actions .btn-primary");
+  await page.click(".modal-actions .btn:first-child");
   await until(page, () => !document.querySelector(".modal-backdrop"));
   r.check("e2e: encounter answer recorded on the sheet",
     await until(page, () => {
@@ -157,7 +157,7 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
   await page.click('#sec-areas .area-card:nth-of-type(1) [aria-label="Rename this Area"]');
   await until(page, () => !!document.querySelector("#prompt-field"));
   await page.fill("#prompt-field", "Renamed Area");
-  await page.click(".modal-actions .btn-primary");
+  await page.click(".modal-actions .btn:first-child");
   r.check("e2e: an Area can be renamed on the sheet",
     await until(page, () => /Renamed Area/.test(document.querySelector("#sec-areas").textContent)));
   await page.click('#sec-areas .area-card:nth-of-type(1) [aria-label="Move this Area down"]');
@@ -170,7 +170,7 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
   for (let i = 0; i < 4; i++) {
     await page.click("#action-bar-host .btn-primary");
     await until(page, () => !!document.querySelector(".modal-backdrop"));
-    await page.click(".modal-actions .btn-primary");                    // "Good"
+    await page.click(".modal-actions .btn:first-child");                    // "Good"
     await until(page, () => !document.querySelector(".modal-backdrop"));
   }
   r.check("e2e: the room reads as fully explored",
@@ -274,7 +274,7 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
   await until(page, () => !!document.querySelector(".modal-backdrop"));
   r.check("working: the answer dialog draws the odds row with the roll marked",
     !!(await page.$(".modal-card .band-strip .mark")) && !!(await page.$(".modal-card .band-strip .seg-hit")));
-  await page.click(".modal-actions .btn-primary");
+  await page.click(".modal-actions .btn:first-child");
   await until(page, () => !document.querySelector(".modal-backdrop"));
   await page.click("#action-bar-host .btn-primary");
   await until(page, () => !!document.querySelector(".modal-backdrop"));
@@ -345,7 +345,7 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
   await goto(page, site, "#/crawls");
   await page.click("#action-bar-host .btn-primary");
   await page.fill("#prompt-field", "R25 crawl");
-  await page.click(".modal-actions .btn-primary");
+  await page.click(".modal-actions .btn:first-child");
   await until(page, () => !!document.querySelector("#action-bar-host .btn-primary") && location.hash.startsWith("#/crawl/"));
   await page.click("#action-bar-host .btn-primary");
   await until(page, () => !!document.querySelector("#nr-label"));
@@ -356,11 +356,58 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
     await until(page, () => document.getElementById("nr-multi").offsetParent !== null));
   await page.fill("#nr-label", "Flat");
   await page.fill("#nr-multi", "living room, kitchen");
-  await page.click(".modal-actions .btn-primary");
+  await page.click(".modal-actions .btn:first-child");
   await until(page, () => location.hash.startsWith("#/wizard/"));
   const note = await page.evaluate(() => JSON.parse(localStorage.getItem("rc.rooms")).find(r => r.context.label === "Flat").context.multiRoomNote);
   r.check("R25: the note is kept on the record", note === "living room, kitchen", note);
   r.check("R25: no console errors", page.__errors.length === 0, page.__errors[0]);
+  await page.context().close();
+}
+
+// Beginner test (B-1…B-10): what four first-time players got wrong.
+{
+  const page = await newPage(browser, site, { seed: "mid-crawl" });
+  // Set the next d100 faces: getRandomValues hands out face-1 bytes in order.
+  const dice = faces => page.evaluate(f => {
+    window.__faces = f.slice();
+    const real = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = b => { if (window.__faces.length && b.length === 1) { b[0] = window.__faces.shift() - 1; return b; } return real(b); };
+  }, faces);
+  await goto(page, site, "#/room");
+  const id = await page.evaluate(() => location.hash.split("/")[2]);
+  await goto(page, site, "#/room/" + id + "/search");
+  // B-3: the heading counts what the stepper counts.
+  const counts = await page.evaluate(() => [document.querySelector('[data-bot="areas-count"]')?.textContent,
+    document.querySelector('[data-bot="room-state"]')?.getAttribute("data-bot-searched") + "/" + document.querySelector('[data-bot="room-state"]')?.getAttribute("data-bot-total")]);
+  r.check("beginner: the Areas heading counts what the stepper counts", counts[0] && counts[0] === counts[1], counts.join(" vs "));
+  // B-4: the badge never says "Described" on a room nobody described.
+  const badge = await page.evaluate(() => [...document.querySelectorAll(".res-chip")].map(n => n.textContent).join("|"));
+  r.check("beginner: the state badge does not claim a description", !/Described/.test(badge), badge);
+  // B-2: a Random find keeps Save quiet until its words are rolled; the table names stay whole.
+  await dice([85]);
+  await page.click("#sec-areas .plan-area:not(.done)");
+  await until(page, () => !!document.querySelector('.modal-card [data-bot="meaning-pick"]'));
+  const quiet = await page.evaluate(() => document.querySelector('.modal-card [data-bot="result-ok"]').classList.contains("btn-quiet"));
+  r.check("beginner: on Random, Save is quiet until the words are rolled", quiet);
+  const whole = await page.$$eval('.modal-card [data-bot="meaning-pick"] .choice-main', ns => ns.every(n => {
+    const range = document.createRange(); range.selectNodeContents(n); return range.getClientRects().length <= (n.textContent.trim().split(/\s+/).length);
+  }) && ns.every(n => n.scrollWidth <= n.clientWidth + 1));
+  r.check("beginner: the Meaning table names are never cut", whole);
+  await page.click('.modal-card [data-bot="meaning-pick"]');
+  await until(page, () => document.querySelector('.modal-card [data-bot="result-ok"]')?.classList.contains("btn-primary"));
+  r.check("beginner: once the words are rolled, Save is the filled button", true);
+  await page.click('.modal-card [data-bot="result-ok"]');
+  await until(page, () => !document.querySelector(".modal-backdrop"));
+  // B-1: in Ask the GM, Ask is the filled button and Done is quiet.
+  await page.click('[data-bot="plus"]');
+  await until(page, () => !!document.querySelector('[data-bot="plus-row"][data-bot-label="Ask the GM"]'));
+  await page.click('[data-bot="plus-row"][data-bot-label="Ask the GM"]');
+  await until(page, () => !!document.querySelector('.modal-card [data-bot="ask-go"]'));
+  const ask = await page.evaluate(() => [document.querySelector('.modal-card [data-bot="ask-go"]').classList.contains("btn-primary"),
+    [...document.querySelectorAll(".modal-card .modal-actions .btn")].some(b => b.classList.contains("btn-primary"))]);
+  r.check("beginner: Ask the GM — Ask is filled, Done is not", ask[0] && !ask[1], JSON.stringify(ask));
+  await page.click(".modal-actions .btn:first-child");
+  r.check("beginner: no console errors", page.__errors.length === 0, page.__errors[0]);
   await page.context().close();
 }
 
@@ -384,7 +431,7 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
   const mid = await page.evaluate(() => JSON.parse(localStorage.getItem("rc.rollLog")).length);
   r.check("plan: tapping an unsearched Area searches it", mid > before, before + " → " + mid);
   if (await page.$(".modal-backdrop")) {
-    await page.click(".modal-actions .btn-primary");
+    await page.click(".modal-actions .btn:first-child");
     await until(page, () => !document.querySelector(".modal-backdrop"));
   }
   await goto(page, site, "#/room/" + id + "/search");
@@ -448,7 +495,7 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
   r.check("journal: the line field does not grab focus from the result",
     await page.evaluate(() => document.activeElement && document.activeElement.id !== "line-field"));
   await page.fill(".modal-card #line-field", "a tin of brass buttons");
-  await page.click(".modal-actions .btn-primary");
+  await page.click(".modal-actions .btn:first-child");
   await until(page, () => !document.querySelector(".modal-backdrop"));
   const kept = await page.evaluate(i => JSON.parse(localStorage.getItem("rc.rooms")).find(r => r.id === i).areas.find(a => a.search && a.search.note === "a tin of brass buttons"), id);
   r.check("journal: the line is kept beside the roll", !!kept && typeof kept.search.roll === "number");
@@ -474,7 +521,7 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
   await until(page, () => !!document.querySelector("#q-goal"));
   await page.fill("#q-explorer", "Mara");
   await page.fill("#q-goal", "find the grimoire");
-  await page.click(".modal-actions .btn-primary");
+  await page.click(".modal-actions .btn:first-child");
   r.check("quest: the explorer and goal show on the crawl", await until(page, () => /Mara/.test(document.querySelector("#screen .quest").textContent) && /grimoire/.test(document.querySelector("#screen .quest").textContent)));
   r.check("quest: it says it is a house rule", /house rule/.test(await page.$eval("#screen .quest", n => n.textContent)));
   await goto(page, site, "#/room/" + id + "/done");
@@ -653,10 +700,10 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
   await ver.click();
   r.check("playtest: the seventh tap asks for a passcode", await until(page, () => !!document.querySelector("#pt-code")));
   await page.fill("#pt-code", "2468"); await page.fill("#pt-code2", "1357");
-  await page.click(".modal-actions .btn-primary");
+  await page.click(".modal-actions .btn:first-child");
   r.check("playtest: a mismatched passcode is refused", await until(page, () => /match/.test(document.querySelector(".modal-card [role=alert]").textContent)));
   await page.fill("#pt-code2", "2468");
-  await page.click(".modal-actions .btn-primary");
+  await page.click(".modal-actions .btn:first-child");
   r.check("playtest: the passcode opens the hidden screen", await until(page, () => location.hash === "#/playtest" && !!document.querySelector(".pt-screen")));
   const stored = await page.evaluate(() => localStorage.getItem("rc.playtest"));
   r.check("playtest: the passcode itself is never stored", !/2468/.test(stored));
@@ -704,7 +751,7 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
   r.check("playtest: switched off means left out", data2.snapshot === null && data2.trail === null);
   // End: everything gone, listeners off.
   await page.click("#action-bar-host .btn-danger");
-  await page.click(".modal-actions .btn-danger, .modal-actions .btn-primary");
+  await page.click(".modal-actions .btn-danger, .modal-actions .btn:first-child");
   r.check("playtest: ending deletes the session and stops listening",
     await until(page, () => !JSON.parse(localStorage.getItem("rc.playtest")).session && !window.__ptListening && !document.getElementById("pt-overlay")));
   await page.click(".pt-screen button:has-text('Lock and leave')");
@@ -780,14 +827,14 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
   await goto(page, site, "#/crawls");
   await page.click("#action-bar-host .btn-primary");
   await page.fill("#prompt-field", "Modal crawl");
-  await page.click(".modal-actions .btn-primary");
+  await page.click(".modal-actions .btn:first-child");
   await until(page, () => location.hash.startsWith("#/crawl/"));
 
   async function makeRoom(n) {
     await page.click("#action-bar-host .btn-primary");
     await page.fill("#nr-label", "Modal room " + n);
     await page.click(".choice-row .choice:nth-child(2)");
-    await page.click(".modal-actions .btn-primary");
+    await page.click(".modal-actions .btn:first-child");
     await until(page, () => location.hash.startsWith("#/wizard/"));
     for (let i = 0; i < 3; i++) {
       await page.click("#action-bar-host .btn-primary");
@@ -824,7 +871,7 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
         const after = await page.$eval(".modal-card .find", n => n.textContent);
         found = { before: before.slice(0, 60), after: after.slice(0, 900), changed };
       }
-      await page.click(".modal-actions .btn-primary");
+      await page.click(".modal-actions .btn:first-child");
       await until(page, () => !document.querySelector(".modal-backdrop"));
     }
     if (!found) { await page.goto(page.url().replace(/#.*$/, "#/crawl/" + (await page.evaluate(() => JSON.parse(localStorage.getItem("rc.current")).crawlId)))); await until(page, () => !!document.querySelector("#screen h1")); }

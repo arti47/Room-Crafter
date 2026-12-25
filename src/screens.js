@@ -102,7 +102,7 @@ function continueCard() {
   return el("a", { class: "continue-card", href: roomHref(rm), "data-bot": "continue", "data-bot-room": rm.id },
     (rm.areas || []).length ? roomPlan(rm) : illustration("plan"),
     el("span", { class: "continue-text" },
-      el("span", { class: "eyebrow", text: store.crawl(rm.crawlId).name }),
+      el("span", { class: "eyebrow", text: "Continue · " + store.crawl(rm.crawlId).name }),
       el("span", { class: "continue-name", text: rm.context.label || "Untitled room" }),
       el("span", { class: "continue-meta" },
         el("span", { class: "res-chip res-" + state, text: STATE_LABEL[state] }),
@@ -136,7 +136,7 @@ function welcome() {
 function newCrawl() {
   promptModal({
     title: "New crawl", label: "What are you exploring?", confirmLabel: "Create",
-    hint: "The tomb under the mill. The Ashcroft house. Tuesday.",
+    hint: "The tomb under the mill. The Ashcroft house. The wreck on the reef.",
     onConfirm: name => {
       const c = store.createCrawl(name || "Untitled crawl");
       location.hash = "#/crawl/" + c.id;
@@ -201,9 +201,14 @@ export function crawl(params) {
     )
   ));
 
-  const [bar, spacer] = actionBar(
-    el("button", { class: "btn btn-primary btn-wide", type: "button", onclick: () => openNewRoom(c.id, rooms[rooms.length - 1] || null) },
-      rooms.length ? "Next room" : "First room")
+  // A room still being made is the one to go back to, not a new one (B-10);
+  // the map's own tile still offers the next room.
+  const last = rooms[rooms.length - 1] || null;
+  const [bar, spacer] = actionBar(last && !isWalkDone(last)
+    ? el("a", { class: "btn btn-primary btn-wide", href: roomHref(last), "data-bot": "crawl-continue" },
+        "Continue: " + (last.context.label || "Untitled room"))
+    : el("button", { class: "btn btn-primary btn-wide", type: "button", onclick: () => openNewRoom(c.id, last) },
+        rooms.length ? "Next room" : "First room")
   );
   add(content, spacer);
   return { title: c.name, content, bar };
@@ -455,7 +460,7 @@ export function settingsScreen() {
 
   add(left, el("section", { class: "block panel", id: "set-content" },
     el("h2", { class: "block-title", text: "Content" }),
-    toggleRow("Show house-aid suggestions", "The room-type list is invented for this app — the article has no such table. Turn it off to type your own only.",
+    toggleRow("Show house-aid suggestions", "The room-type list is made up for this app — the Room Crafter article has no such table. Turn it off to type your own only.",
       settings.get("showHouseAids"), v => { settings.set("showHouseAids", v); rerender(); }, "set-house-aids"),
     toggleRow("Use One-Page Mythic", "Answers the encounter and hidden-search questions on the Ask The Game Master chart, rolls Random Events on a double, and adds Discover Meaning to the Random element. Turn it off and those go back to recording an answer you rolled yourself.",
       settings.get("useMythic"), v => { settings.set("useMythic", v); rerender(); }, "set-mythic"),

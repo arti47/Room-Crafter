@@ -37,7 +37,7 @@ const ask = (faces) => async (u) => {
 };
 const S = (name) => ui.screens.find((s) => s.name === name);
 
-const FIND_NEXT = "Write a few words in \"What is it?\" for what you found (or leave it empty) and press Good. You can ignore the coloured strip: it only shows where the roll fell.";
+const FIND_NEXT = "Write a few words in \"What is it?\" for what you found (or leave it empty) and press Save. You can ignore the coloured strip: it only shows where the roll fell.";
 
 module.exports = {
   hint: "It's a game you play alone. The app rolls dice to help you invent a room, then you search it and write down what you find.",
@@ -50,7 +50,7 @@ module.exports = {
     { name: "New crawl", async open(u) { await home(u); await u.tap("new-crawl"); await u.wait(250); },
       truth: "Name what you are exploring (a ship, a tomb — anything) in the box, then press Create. A crawl is a set of rooms you explore one after another." },
     { ...S("Home"), truth: "This is the list of crawls. To carry on where you stopped, press Continue (the room in play). New crawl starts another. Coming back another day starts here too." },
-    { ...S("Crawl map"), truth: "This crawl's rooms on a path. Tap a room to open it; tap Next room to make the next one. Journal reads the story so far. 'Add an explorer and a goal' is optional." },
+    { ...S("Crawl map"), truth: "This crawl's rooms on a path. Tap a room to open it; tap Next room to make the next one (while a room is still being made, the big button continues it). Journal reads the story so far. 'Add an explorer and a goal' is optional." },
     { name: "New room", async open(u) { await home(u); await u.tap("crawl-row"); await u.wait(200); await u.tap("map-next"); await u.wait(250); },
       truth: "Name the room (and its type if you like), choose six keywords (or three for a quick room), then press Start the keyword walk." },
     { ...S("Keyword walk"), truth: "A word was rolled. If it suggests something in the room, type what it is in the box and press Make this an Area. If not, press Nothing yet — carry it forward, and it joins the next word." },
@@ -76,16 +76,16 @@ module.exports = {
     { name: "Find — Minimized Expected", open: find([58]), truth: "You found what you expected, but less of it, or worse. " + FIND_NEXT },
     { name: "Find — Fortunate", open: find([68]), truth: "Something good for you is here. If you have an obvious idea, use it; if not, press the button to roll words for an idea. " + FIND_NEXT },
     { name: "Find — Unfortunate", open: find([75]), truth: "Something goes wrong: a danger or a setback is here. If you have an obvious idea, use it; if not, roll words for an idea. " + FIND_NEXT },
-    { name: "Find — Random", open: find([85]), truth: "Something unexpected: choose a word table and roll two words, then decide what they mean here. Then write it and press Good." },
+    { name: "Find — Random", open: find([85]), truth: "Something unexpected: choose a word table and roll two words, then decide what they mean here. Then write it and press Save." },
     { name: "Find — Multi-Element", open: find([97, 30, 60]), truth: "Two things are here at once: the two results are shown. Decide what both mean. " + FIND_NEXT },
     { name: "Searched Area tapped again", async open(u) { await room1(u, "search"); const a = (await u.all("area"))[0]; await u.tap("plan-area", { where: { area: a.area } }); await u.wait(300); },
       truth: "This Area was already searched: the app shows what was found and does not roll again. Close it and tap an Area you have not searched, or finish the room." },
     { ...S("Ask before the answer"), truth: "Type a yes/no question about the room, set how likely a Yes is with the slider, then press Ask. The dice answer it." },
-    { name: "Answer — Exceptional Yes", open: ask([5]), truth: "Yes, and more than you thought. Write what it means in \"What is it?\" if you like, then press Good." },
-    { ...S("Ask after the answer"), truth: "The answer is Yes (rolled 34). Write what it means if you like, then press Good." },
-    { name: "Answer — No", open: ask([72]), truth: "The answer is No. Write what it means if you like, then press Good." },
-    { name: "Answer — Exceptional No", open: ask([95]), truth: "No, and even less than you thought. Write what it means if you like, then press Good." },
-    { name: "Answer — Random Event", open: ask([33, 12, 57]), truth: "The answer is Yes, and the double (33) also set off a Random Event: two words describe something new that happens. Decide what it is, write it, press Good." },
+    { name: "Answer — Exceptional Yes", open: ask([5]), truth: "Yes, and more than you thought. Write what it means in \"What does it mean?\" if you like, then press Save." },
+    { ...S("Ask after the answer"), truth: "The answer is Yes (rolled 34). Write what it means if you like, then press Save." },
+    { name: "Answer — No", open: ask([72]), truth: "The answer is No. If you cannot see what that means here, press No idea — Discover Meaning for two idea words. Write what it means if you like, then press Save." },
+    { name: "Answer — Exceptional No", open: ask([95]), truth: "No, and even less than you thought. Write what it means if you like, then press Save." },
+    { name: "Answer — Random Event", open: ask([33, 12, 57]), truth: "The answer is Yes, and the double (33) also set off a Random Event: two words describe something new that happens. Decide what it is, write it, press Save." },
     { ...S("Room — done"), truth: "This room is finished (a scene ends): the stamp and the summary say what was found. Press Next room in this crawl to go on, or open the Journal from ⋯." },
     { ...S("Room — record"), truth: "The whole room on one page: everything written and rolled. Nothing to do here unless you want to read or change notes." },
     { name: "Room deleted by mistake", async open(u) { await room1(u); await u.tap("room-menu"); await u.tap("room-menu-row", { where: { label: "Delete this room" } }); await u.wait(200); await u.tap("dialog-primary"); await u.wait(300); },

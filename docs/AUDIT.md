@@ -776,3 +776,21 @@ play-bots 1.7.0 ported to this app (`bots/adapters/room-crafter/`). The app carr
 **Left as decided, not fixed:** a double tap on "Make this an Area" also rolls the next keyword, because the pinned primary becomes Roll (P13: the roll is the roll). Zoom is locked (axe `meta-viewport`, §6.2 LOCKED); the text-size control is the remedy. Accepted in `ux.accept`, each with its reason: the rules library and tutorial are lists; the ⋯ and + menus and the journal have peer rows; the Mythic name in the rules library is the source's own; the skip link moves focus only.
 
 **Owed:** page numbers for the 20 rules that cite only article sections. The One-Page Mythic sheet is needed to close the two rule gaps, `mythic-chart` and `mythic-meaning`.
+
+## Beginner test (2026-12-25, play-bots 1.8.0 understanding, P21)
+
+Four first-time players (two readers of all 38 screens, two who played a whole game across a "next day"), marked by `understand mark` and the comprehension-marker agent: 2 stuck, 17 guessed, 17 rough, 2 clear. Owner: "Fix all". No rule, ruling or table changed; the wording changes below were approved by the owner.
+
+- **A-103 · Ask the GM: Done was the filled button, Ask the pale one** — a reader pressed Done and never asked. *Fix:* modal actions take `quiet`; fold sheets' Done is quiet, the asker's Ask is `btn-primary`; one line spells out GM. *Guard:* smoke "Ask the GM — Ask is filled, Done is not", watched go red.
+- **A-104 · Random find: Good was ready before any words were rolled; "Descriptor s" broke** — R17's pair could be skipped by accident. *Fix:* "Roll two words first. Any table will do"; Save stays quiet until `find.meaning` exists; the tables stack one per line, names never broken. *Guards:* smoke "on Random, Save is quiet…", "the Meaning table names are never cut", watched go red.
+- **A-105 · Area counts disagreed** (heading 0/3, stepper 0/4, tab 0/3; Done "2 of 2 searched" beside "Areas are still unsearched"). *Fix:* heading and tab show `searchedTotal/totalExplorable` (R6) with "(N Areas + the General Area)"; the walk's done card and Done name the General Area. *Guard:* smoke "the Areas heading counts what the stepper counts", watched go red.
+- **A-106 · "Described, not searched" before anything was described.** *Fix:* `STATE_LABEL.described` reads "Not searched yet" (A14's state, worded for a beginner); the crawl summary says "not yet fully searched". *Guard:* unit "B-4 …", watched go red.
+- **A-107 · An encounter Yes didn't say what to do.** *Fix:* a line under the question: the dice say yes or no; you decide who or what.
+- **A-108 · "Discover Meaning" named on a No with no button; "double-digit" misread.** *Fix:* "No idea — Discover Meaning" on a No answer (two Discover Meaning rolls, kept as a room detail); the Ask hint says "a double (11, 22, 33 … 99)".
+- **A-109 · The keyword box looked filled in; the last keyword still said "carry it forward".** *Fix:* placeholder "e.g. …"; the prompt offers carry, drop or neither as the walk allows; the empty-name refusal says the grey words are an example.
+- **A-110 · No sense of an ending.** *Fix:* Done says "You can stop here — the room is saved"; the goal buttons ask "Did this room bring … closer to the goal?".
+- **A-111 · "Good" read as a judgement; "What is it?" after a yes/no.** *Fix:* result sheets save with **Save**; answers ask "What does it mean?"; a Random Event says to decide what its words mean here.
+- **A-112 · No "Continue" on the home card; the map pushed Next room while a room was unfinished.** *Fix:* eyebrow "Continue · crawl"; the crawl's pinned button is "Continue: room" while its last room's walk is unfinished.
+- **A-113 · Unexplained words.** *Fix:* one line each for crawl (tutorial step 1), keywords and Areas (new-room form), GM (Ask sheet), the house-aid list and "the article"; "Tuesday" replaced by a place.
+
+Harness: smoke's "press the dialog's primary" became "press its first action" (a quiet first action is now legal).

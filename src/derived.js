@@ -68,7 +68,7 @@ export function areaWords(room, area) {
 
 export const STATE_LABEL = {
   building: "Being made",
-  described: "Described, not searched",
+  described: "Not searched yet",   // the article's "described, not searched" (A14); worded for a beginner (B-4)
   searching: "Part searched",
   complete: "Fully explored"
 };

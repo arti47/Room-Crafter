@@ -26,7 +26,7 @@ const click = sel => async page => {
 const fillPrompt = v => async page => {
   await until(page, () => !!document.querySelector("#prompt-field"));
   await page.fill("#prompt-field", v);
-  await page.click(".modal-actions .btn-primary");
+  await page.click(".modal-actions .btn:first-child");
   await until(page, () => !document.querySelector(".modal-backdrop"));
 };
 
@@ -34,13 +34,13 @@ await sequence("make a crawl and start a room", "fresh", [
   click("#action-bar-host .btn-primary"),
   fillPrompt("Probe crawl"),
   click("#action-bar-host .btn-primary"),
-  async page => { await page.fill("#nr-label", "Probe room"); await page.click(".modal-actions .btn-primary"); }
+  async page => { await page.fill("#nr-label", "Probe room"); await page.click(".modal-actions .btn:first-child"); }
 ]);
 
 await sequence("search one Area from the room sheet", "mid-crawl", [
   async page => { await page.evaluate(() => { location.hash = "#/room"; }); await page.waitForTimeout(60); },
   click("#action-bar-host .btn-primary"),
-  click(".modal-actions .btn-primary")
+  click(".modal-actions .btn:first-child")
 ]);
 
 await sequence("read a rule from an automated surface", "mid-crawl", [

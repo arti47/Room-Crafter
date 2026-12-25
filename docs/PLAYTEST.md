@@ -92,8 +92,8 @@ to the rule ledger in CLAUDE.md §5.
 15. Tap **Ask: is there an encounter? (Likely)**.
     **Check (R35):** one die, the answer with "at Likely", the band strip with
     the roll marked. A double (11, 22 … 99) also shows a **Random Event** with
-    two words (R32) — note it if it happens. Type a line under "What is it?" →
-    **Good**.
+    two words (R32) — note it if it happens. Type a line under "What does it
+    mean?" → **Save**.
 16. Tap the Encounter stage again.
     **Check:** the answer card and your line are shown. **Clear** asks to
     confirm and names what is lost; cancel it.

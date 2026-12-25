@@ -117,5 +117,5 @@ export const MYTHIC_RULES = [
 ];
 
 export const MYTHIC_EXPLAIN = {
-  ask: "Set how likely a Yes is, and the app rolls it on the One-Page Mythic chart. A double-digit roll also fires a Random Event, which it will roll for you."
+  ask: "Set how likely a Yes is, and the app rolls it on the One-Page Mythic chart. A double (11, 22, 33 … 99) also fires a Random Event, which it will roll for you."
 };

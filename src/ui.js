@@ -36,7 +36,7 @@ export function modal({ title, body, actions = [], onClose, result = false }) {
   const row = el("div", { class: "modal-actions" });
   actions.forEach((a, i) => {
     add(row, el("button", {
-      class: "btn " + (i === 0 ? "btn-primary" : (a.danger ? "btn-danger" : "btn-quiet")),
+      class: "btn " + (i === 0 && !a.quiet ? "btn-primary" : (a.danger ? "btn-danger" : "btn-quiet")),
       type: "button", "data-bot": a.bot || (i === 0 ? "dialog-primary" : "dialog-action"),
       onclick: () => { const keep = a.onClick && a.onClick(); if (!keep) closeModal(); }
     }, a.label));

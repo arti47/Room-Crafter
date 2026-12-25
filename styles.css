@@ -1563,3 +1563,11 @@ body.in-room #room-header-host { top: 0; }
 /* Chips with words that can grow (a translation, the largest text size) wrap inside the chip. */
 .progress-pick .choice, .details-block .choice, .find .choice { min-width: 0; }
 .progress-pick .choice-main, .details-block .choice-main, .find .choice-main { white-space: normal; text-align: center; overflow-wrap: anywhere; }
+
+/* Beginner test (B-2): the Meaning tables one per line, names never broken. */
+.choice-stack { flex-direction: column; flex-wrap: nowrap; }
+.choice-stack .choice { flex: 0 0 auto; width: 100%; min-width: 0; }
+.choice-stack .choice-main { white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; }
+.prose-strong { font-weight: 600; }
+.block-title:has(.count-note) { flex-wrap: wrap; }
+.count-note { color: var(--ink-3); font-size: .7em; font-weight: 400; flex: 1 1 100%; order: 9; white-space: normal; }

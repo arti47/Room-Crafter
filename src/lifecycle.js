@@ -161,7 +161,7 @@ export function crawlSummary(crawlId) {
     described: list.length - done,
     lines: [
       list.length + " room(s) in this crawl",
-      done + " fully explored, " + (list.length - done) + " left described or part searched"
+      done + " fully explored, " + (list.length - done) + " not yet fully searched"
     ]
   };
 }

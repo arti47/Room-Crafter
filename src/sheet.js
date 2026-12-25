@@ -225,7 +225,9 @@ function foldSheet(room, title, build) {
   const host = el("div", {});
   const redraw = () => { clear(host); add(host, build(room, redraw)); rerender(); };
   add(host, build(room, redraw));
-  modal({ title, body: host, actions: [{ label: "Done", onClick: () => rerender() }] });
+  // Done only closes the sheet: it stays quiet, so the sheet's own action (Ask)
+  // is the one filled button (beginner test, B-1).
+  modal({ title, body: host, actions: [{ label: "Done", quiet: true, onClick: () => rerender() }] });
 }
 
 // A summary line as a tile: its count (or its answer) large, the rest as the
@@ -247,8 +249,11 @@ function doneBlock(room) {
     isComplete(room) ? el("p", { class: "stamp stamp-lg", "aria-hidden": "true", text: STATE_LABEL.complete }) : null,
     planHero(room),
     el("ul", { class: "summary done-summary done-tiles", "data-bot": "done-summary" }, lines.map(summaryTile)),
-    !isComplete(room) ? el("p", { class: "hint", text: "Areas are still unsearched. That is a real state — the room is described rather than searched, and you can come back to it." }) : null,
+    !isComplete(room) ? el("p", { class: "hint", text: (searchedAreas(room) === areaCount(room) && !generalDone(room)
+      ? "The General Area is not searched yet."
+      : "Some Areas are not searched yet.") + " That is a real state — the room is described rather than searched, and you can come back to it." }) : null,
     el("p", { class: "hint" }, "Searching is optional — a room you only looked at is a finished room. ", ruleLink("complete", "The rule"), "."),
+    el("p", { class: "prose prose-strong", "data-bot": "done-stop", text: "You can stop here — the room is saved. Come back to it any time, or go on to the next room." }),
     progressPicker(room),
     el("div", { class: "done-actions" },
       el("a", { class: "btn btn-secondary", href: "#/journal/" + room.crawlId }, icon("quill"), "Journal"),
@@ -267,6 +272,7 @@ function progressPicker(room) {
   const box = el("div", { class: "progress-pick" });
   add(box, el("p", { class: "progress-q" },
     el("span", { text: (crawl.explorer || "The explorer") + " · " + crawl.goal }), houseAidBadge("house rule")));
+  add(box, el("p", { class: "prose", "data-bot": "progress-ask", text: "Did this room bring " + (crawl.explorer || "the explorer") + " closer to the goal?" }));
   const row = el("div", { class: "choice-row" });
   for (const g of GOAL_PROGRESS) {
     add(row, el("button", { class: "choice progress-" + g.id + (room.progress === g.id ? " choice-on" : ""), type: "button",
@@ -400,6 +406,7 @@ function describeRoom(room) {
 function encounterBlock(room) {
   const box = el("section", { class: "block", id: "sec-encounter" });
   add(box, iconTitle("h2", "block-title", "eye", "Is there an encounter?"));
+  add(box, el("p", { class: "prose", "data-bot": "encounter-what", text: "Is someone or something here — a creature, a person, a trap? The dice say only yes or no. If Yes, you decide who or what, and write it in the line." }));
 
   if (room.encounter) {
     add(box, answerCard(room.encounter));
@@ -495,7 +502,7 @@ function oddsAsker(room, question, onAsk, { buttonLabel = "Ask", initial = null,
       el("div", { class: "dial-ends", "aria-hidden": "true" },
         el("span", { text: rows[0].name }), el("span", { text: rows[rows.length - 1].name }))),
     gauge,
-    onAsk ? el("button", { class: "btn btn-secondary btn-wide", type: "button", "data-bot": "ask-go", onclick: () => onAsk(odds) }, buttonLabel) : null,
+    onAsk ? el("button", { class: "btn btn-primary btn-wide", type: "button", "data-bot": "ask-go", onclick: () => onAsk(odds) }, buttonLabel) : null,
     hint("odds", mythic.MYTHIC_EXPLAIN.ask)
   );
   return wrap;
@@ -523,7 +530,7 @@ function answerCard(rec, { working = false } = {}) {
       el("span", { class: "die", text: rec.event.rolls.join(" · ") }),
       el("b", { text: "Random Event: " + rec.event.words.join(" / ") })));
     add(box, el("p", { class: "hint" },
-      "A double fired an event as well as the answer — read it against what is going on now. ",
+      "Something new happens as well: decide what these two words mean here, and write it in the line. A double fired it alongside the answer — read it against what is going on now. ",
       ruleLink("mythic-event", "The rule"), "."));
   }
   return box;
@@ -532,21 +539,35 @@ function answerCard(rec, { working = false } = {}) {
 // A result asks for its journal line before it goes (P16): one sentence for
 // what the roll means, kept on the record beside it. Never required, never
 // focused on its own — the result is what you look at first.
-function lineField(value) {
+function lineField(value, label = "What is it?") {
   const f = el("input", { class: "field line-field", type: "text", id: "line-field", value: value || "",
     "data-nofocus": "", autocomplete: "off", "data-bot": "line-field" });
-  return [el("label", { class: "field-label line-label", for: "line-field" }, icon("quill"), "What is it?"), f];
+  return [el("label", { class: "field-label line-label", for: "line-field" }, icon("quill"), label), f];
 }
 
 function showAnswer(res, question, rec = null, room = null) {
-  const [lab, f] = lineField(rec && rec.note);
+  const [lab, f] = lineField(rec && rec.note, "What does it mean?");
   const save = () => { if (rec && room && f.value.trim() !== (rec.note || "")) lifecycle.setLine(room, rec, f.value); rerender(); };
   f.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); save(); closeModal(); } });
+  // A No says "if you cannot see how, Discover Meaning" (T11): the way to do
+  // that sits under it (B-6). The words land on the room as a detail, the
+  // record a Discover Meaning roll already has; the answer itself is untouched.
+  const idea = el("div", {});
+  if (rec && room && res.answer === "no" && Settings.useMythic()) {
+    const btn = el("button", { class: "btn btn-secondary btn-wide", type: "button", "data-bot": "discover-meaning", onclick: () => {
+      const m = mythic.discoverMeaning(room, ["action", "description"], "No answer");
+      room.details = [...(room.details || []), { areaId: null, ...m, ts: Date.now() }];
+      store.saveRoom(room);
+      idea.replaceChildren(el("p", { class: "find-head" }, el("span", { class: "die", text: m.rolls.join(" · ") }),
+        el("b", { text: m.words.join(" / ") })), el("p", { class: "hint", text: "Two words for an idea. Kept with the room's details." }));
+    } }, "No idea — Discover Meaning");
+    add(idea, btn);
+  }
   modal({
     title: question || "Ask The Game Master",
-    body: el("div", {}, answerCard(res, { working: true }), rec && room ? el("div", { class: "line-box" }, lab, f) : null),
+    body: el("div", {}, answerCard(res, { working: true }), idea, rec && room ? el("div", { class: "line-box" }, lab, f) : null),
     result: true,
-    actions: [{ label: "Good", bot: "result-ok", onClick: save }]
+    actions: [{ label: "Save", bot: "result-ok", onClick: save }]
   });
 }
 
@@ -568,6 +589,7 @@ function foldOf(id, iconName, label, body) {
 
 function askBody(room, redraw = rerender) {
   const d = el("div", { class: "fold-body" });
+  add(d, el("p", { class: "prose", text: "GM means Game Master. Here the dice answer for the Game Master: type a yes/no question, set how likely a Yes is, and press Ask." }));
   add(d, hint("ask-gm", "Any yes/no question about this room. Decide how likely a Yes is and roll it — ",
     ruleLink("mythic-ask", "the rule"), "."));
   for (const q of room.questions || []) {
@@ -597,8 +619,11 @@ let editingAreas = false;
 
 function areasBlock(room) {
   const box = el("section", { class: "block", id: "sec-areas" });
+  // One count everywhere (B-3): the explorable total includes the General Area
+  // (R6), as the stepper does, and says so.
   add(box, iconTitle("h2", "block-title", "grid", "Explorable Areas",
-    el("span", { class: "count", text: searchedAreas(room) + "/" + areaCount(room) }),
+    el("span", { class: "count", "data-bot": "areas-count", text: searchedTotal(room) + "/" + totalExplorable(room) }),
+    areaCount(room) ? el("span", { class: "count-note", text: "(" + areaCount(room) + " Areas + the General Area)" }) : null,
     areaCount(room) ? el("button", { class: "btn btn-quiet btn-edit", type: "button", "data-bot": "areas-edit",
       "aria-pressed": editingAreas ? "true" : "false",
       onclick: () => { editingAreas = !editingAreas; rerender(); } }, editingAreas ? "Done" : "Edit") : null));
@@ -792,7 +817,8 @@ function findBlock(room, find, { areaId, redraw = rerender, working = false }) {
     add(box, meaningBlock(room, find, areaId, redraw));
   } else if (roller.needsMeaning(find)) {
     add(box, el("p", { class: "prose" }, "Random: choose a Meaning table and roll a pair — ", ruleLink("random", "the rule"), "."));
-    const row = el("div", { class: "choice-row choice-wrap" });
+    add(box, el("p", { class: "prose prose-strong", "data-bot": "meaning-first", text: "Roll two words first. Any table will do — each gives two words to spark an idea." }));
+    const row = el("div", { class: "choice-row choice-stack" });
     if (Settings.useMythic()) {
       add(row, el("button", { class: "choice", type: "button", "data-bot": "meaning-pick", "data-bot-table": "mythic", onclick: () => {
         find.meaning = mythic.discoverMeaning(room, ["action", "description"], "Random element");
@@ -943,21 +969,28 @@ function doGeneral(room) {
 
 function showFind(room, find, label, areaId) {
   const host = el("div", {});
+  let tone = () => {};
   const redraw = () => {
     clear(host);
     add(host, findBlock(room, find, { areaId, redraw, working: true }));
+    tone();
     rerender();
   };
   add(host, findBlock(room, find, { areaId, redraw, working: true }));
   const [lab, f] = lineField(find.note);
   const save = () => { if (f.value.trim() !== (find.note || "")) lifecycle.setLine(room, find, f.value); rerender(); };
   f.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); save(); closeModal(); } });
+  // A Random find is not read until its words are rolled (R17): until then
+  // Save stays quiet, so the tables are what the eye goes to (B-2).
+  const waiting = () => roller.needsMeaning(find) && !find.meaning;
   modal({
     title: label,
     body: el("div", {}, host, el("div", { class: "line-box" }, lab, f)),
     result: true,
-    actions: [{ label: "Good", bot: "result-ok", onClick: save }]
+    actions: [{ label: "Save", bot: "result-ok", quiet: waiting(), onClick: save }]
   });
+  const ok = document.querySelector('.modal-card [data-bot="result-ok"]');
+  tone = () => { if (ok) { ok.classList.toggle("btn-primary", !waiting()); ok.classList.toggle("btn-quiet", waiting()); } };
 }
 
 // Finishing is a place, not a pop-up: the Done stage (R22, R23).

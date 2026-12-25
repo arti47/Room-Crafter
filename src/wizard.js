@@ -9,7 +9,7 @@ import * as store from "./store.js";
 import * as lifecycle from "./lifecycle.js";
 import * as roller from "./roller.js";
 import { Settings } from "./settings.js";
-import { budgetInfo, isWalkDone as walkDone, areaWords } from "./derived.js";
+import { budgetInfo, isWalkDone as walkDone, areaWords, totalExplorable } from "./derived.js";
 import { planHero } from "./graphics.js";
 
 export function pending(room) {
@@ -63,7 +63,7 @@ export function rollNext(room) {
 export function makeArea(room, name) {
   const pend = pending(room);
   if (!pend.length) return { ok: false, reason: "Roll a keyword first." };
-  if (!name || !name.trim()) return { ok: false, reason: "Give the Area a name — that is your interpretation." };
+  if (!name || !name.trim()) return { ok: false, reason: "Type a name in the box first — the grey words are only an example." };
   const nums = pend.map(k => k.n);
   pend.forEach((k, i) => { k.use = i === pend.length - 1 ? "area" : "combined"; });
   room.areas = [...(room.areas || []), {
@@ -143,7 +143,8 @@ export function render(params) {
     add(content, el("div", { class: "card card-good" },
       el("h2", { text: "The keywords are done" }),
       el("p", { class: "prose", text: "You have " + (room.areas || []).length +
-        " explorable Areas. Next: say what the room looks like, then ask whether anything is here." })
+        " Areas, plus the General Area (the room as a whole): " + totalExplorable(room) +
+        " places to search. Next: say what the room looks like, then ask whether anything is here." })
     ));
     const [b, spacer] = actionBar(
       el("a", { class: "btn btn-primary btn-wide", href: "#/room/" + room.id, "data-bot": "go-room" }, "Go to the room")
@@ -195,7 +196,7 @@ export function render(params) {
     el("p", { class: "keyword-dice", "aria-label": "Rolled " + pend.map(k => "d100 " + k.roll).join(", ") },
       pend.map(k => el("span", { class: "die die-sm", text: String(k.roll) })))));
   const nameField = el("input", { class: "field kw-name", type: "text", id: "kw-name", autocomplete: "off",
-    placeholder: "a shelf of tonics", "aria-label": words + " — what is it?", "data-bot": "area-name" });
+    placeholder: "e.g. a shelf of tonics", "aria-label": words + " — what is it?", "data-bot": "area-name" });
   const make = () => {
     const r = makeArea(room, nameField.value);
     if (!r.ok) { showToast(r.reason); nameField.focus(); return; }
@@ -205,7 +206,8 @@ export function render(params) {
   add(card, el("label", { class: "field-label kw-label", for: "kw-name", text: words + " — what is it?" }), nameField,
     el("p", { class: "prose kw-prompt", text: pend.length > 1
       ? "Two words together. What is it in this room?"
-      : "Does this suggest something in this room? If it does, name it. If not, carry it forward." }));
+      : "Does this suggest something in this room? If it does, name it. " +
+        (canCarry(room) ? "If not, carry it forward." : canDrop(room) ? "If not, drop it." : "Name it to go on.") }));
   add(leftCol, el("div", { class: "deck" + (left > 0 ? " deck-" + Math.min(left, 3) : "") }, card));
 
   // One pinned action; carrying and dropping (R3–R5) sit on the card under
@@ -333,10 +335,12 @@ export function newRoomForm(crawlId, onCreated, fromRoom = null) {
     el("label", { class: "field-label", for: "nr-type", text: "Room type" }), typeInput, dl,
     rollBtn, rolled,
     Settings.showHouseAids()
-      ? el("p", { class: "hint" }, "Suggestions come from an invented list ", houseAidBadge(), " — the article has no room-type table. Type anything.")
+      ? el("p", { class: "hint" }, "Suggestions come from a list made up for this app ", houseAidBadge(), " — the Room Crafter article it is built on has no room-type table. Type anything.")
       : null,
     multiRow, multiWrap,
-    el("p", { class: "field-label", text: "Keyword budget" }), budgetRow,
+    el("p", { class: "field-label", text: "Keyword budget" }),
+    el("p", { class: "hint", text: "The app rolls this many keywords, one at a time. Each one you name becomes an Area: one thing in the room you can search." }),
+    budgetRow,
     el("p", { class: "hint", text: "Three keywords is the crawl variant: fewer Areas, faster rooms." })
   );
 

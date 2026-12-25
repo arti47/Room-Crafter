@@ -10,7 +10,7 @@ import * as tutorial from "./tutorial.js";
 import * as print from "./print.js";
 import * as journal from "./journal.js";
 import * as playtest from "./playtest.js";
-import { searchState, areaCount, searchedAreas, isWalkDone } from "./derived.js";
+import { searchState, searchedTotal, totalExplorable, isWalkDone } from "./derived.js";
 
 // Four tabs (§6.3.1 allows 4–6). Play holds the crawls, the open room and its
 // stages; it carries the open room's live progress (§6.3.8).
@@ -256,7 +256,7 @@ function renderTabs(route) {
       const making = !isWalkDone(rm);
       const st = searchState(rm);
       if (making) badge = (rm.keywords || []).length + "/" + rm.budget;
-      else if (st !== "complete") badge = searchedAreas(rm) + "/" + areaCount(rm);
+      else if (st !== "complete") badge = searchedTotal(rm) + "/" + totalExplorable(rm);  // the stepper's count (B-3)
     }
     add(host, el("a", {
       class: "tab" + (t.id === activeTab ? " tab-on" : ""),
