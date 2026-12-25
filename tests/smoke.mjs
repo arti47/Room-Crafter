@@ -407,6 +407,36 @@ for (const seed of ["fresh", "mid-crawl", "stress"]) {
     [...document.querySelectorAll(".modal-card .modal-actions .btn")].some(b => b.classList.contains("btn-primary"))]);
   r.check("beginner: Ask the GM — Ask is filled, Done is not", ask[0] && !ask[1], JSON.stringify(ask));
   await page.click(".modal-actions .btn:first-child");
+  // B-12: after a search the room behind the sheet stays on Search.
+  await goto(page, site, "#/room/" + id + "/search");
+  const ids = await page.evaluate(() => JSON.parse(localStorage.getItem("rc.rooms")).map(r => ({ id: r.id, ok: !r.encounter && r.areas.length && r.areas.some(a => !a.search) })));
+  const fresh = ids.find(x => x.ok);
+  if (fresh) {
+    await goto(page, site, "#/room/" + fresh.id + "/search");
+    await page.click("#sec-areas .plan-area:not(.done)");
+    await until(page, () => !!document.querySelector(".modal-backdrop"));
+    await page.waitForTimeout(300);
+    r.check("beginner: after a search the room stays on Search", /\/search$/.test(await page.evaluate(() => location.hash)), await page.evaluate(() => location.hash));
+    await page.click(".modal-actions .btn:first-child");
+  } else r.check("beginner: after a search the room stays on Search (no unasked room in the fixture)", false);
+  // B-13: a finished room offers its summary, not a second "Finish".
+  const done = await page.evaluate(() => JSON.parse(localStorage.getItem("rc.rooms")).find(r => r.state && r.state.complete)?.id);
+  await goto(page, site, "#/room/" + done + "/record");
+  const lab = await page.evaluate(() => document.querySelector('.action-bar [data-bot="stage-primary"], [data-bot="stage-primary"]')?.textContent);
+  r.check("beginner: a finished room's Record offers its summary", lab === "See the summary", lab);
+  // B-14: the journal says it is the journal.
+  const crawl = await page.evaluate(() => JSON.parse(localStorage.getItem("rc.rooms"))[0].crawlId);
+  await goto(page, site, "#/journal/" + crawl);
+  r.check("beginner: the journal page says Journal", await page.evaluate(() => /Journal/.test(document.querySelector(".journal .eyebrow")?.textContent || "")));
+  // B-15: a backdrop tap while the sheet slides in does not close it; a later one does.
+  await goto(page, site, "#/room/" + done + "/search");
+  await page.click('[data-bot="room-menu"]');
+  await page.mouse.click(195, 60);
+  r.check("beginner: a tap on the backdrop as the sheet opens leaves it open", !!(await page.$(".modal-backdrop")));
+  await page.waitForTimeout(450);
+  await page.mouse.click(195, 60);
+  await until(page, () => !document.querySelector(".modal-backdrop"));
+  r.check("beginner: a later tap on the backdrop closes it", !(await page.$(".modal-backdrop")));
   r.check("beginner: no console errors", page.__errors.length === 0, page.__errors[0]);
   await page.context().close();
 }

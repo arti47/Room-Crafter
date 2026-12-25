@@ -18,7 +18,9 @@ export function render(params) {
   const content = el("div", { class: "journal" });
   add(content,
     crumb("#/crawl/" + c.id, c.name),
+    el("p", { class: "eyebrow", text: "Journal" }),
     el("h1", { class: "screen-title", text: c.name }),
+    el("p", { class: "prose", "data-bot": "journal-lede", text: "The story so far: every roll in order, with what you wrote for it. Tap a line to write it." }),
     explain(EXPLAIN.journal));
   if (c.explorer || c.goal) {
     add(content, el("p", { class: "journal-quest" },

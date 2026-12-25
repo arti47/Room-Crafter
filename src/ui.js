@@ -67,8 +67,10 @@ export function modal({ title, body, actions = [], onClose, result = false }) {
     t.addEventListener("touchend", drop);
   }
 
+  // A tap on the backdrop while the sheet is still sliding up is a tap aimed at
+  // a row that has not arrived yet, not a wish to close it (B-15).
   const back = el("div", { class: "modal-backdrop", onclick: e => {
-    if (e.target === back) closeModal();
+    if (e.target === back && performance.now() - openedAt >= SHEET_SETTLE_MS) closeModal();
   } }, card);
   // The second tap of a double tap lands on the sheet that the first opened: a
   // tap within 350 ms, at the spot of the tap that opened it, with nothing typed

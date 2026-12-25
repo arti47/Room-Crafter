@@ -78,6 +78,16 @@ function stageHref(room, id) {
   return id === "keywords" ? "#/wizard/" + room.id : "#/room/" + room.id + "/" + id;
 }
 
+// After a search, stay on Search while there is more to search (B-12): the
+// procedure's stage may still be Describe or Encounter (searching first is a
+// permission, R23), but the room behind the find sheet is the one being searched.
+function afterSearch(room) {
+  if (isComplete(room)) return toNatural(room);
+  const target = stageHref(room, "search");
+  if (location.hash !== target) location.hash = target;
+  else rerender();
+}
+
 // After a step of the procedure, follow it to wherever it now stands.
 function toNatural(room) {
   const target = "#/room/" + room.id;
@@ -302,8 +312,10 @@ function primaryAction(room) {
     return el("button", { class: "btn btn-primary btn-wide", type: "button", "data-bot": "stage-primary", "data-bot-does": "general", onclick: () => doGeneral(room) },
       "Search the General Area");
   }
+  // Nothing left to roll: the room is finished already (R20), so the way on
+  // is its summary, not a second "finish" (B-13).
   return el("button", { class: "btn btn-primary btn-wide", type: "button", "data-bot": "stage-primary", "data-bot-does": "finish", onclick: () => finishRoom(room) },
-    "Finish this room");
+    isComplete(room) ? "See the summary" : "Finish this room");
 }
 
 // The encounter question as the pinned action: ask it (or go and record it,
@@ -341,10 +353,12 @@ function stagePrimary(room, stage) {
   const nextLink = (id, label) => el("button", { class: "btn-link", type: "button", "data-bot": "next-stage", "data-bot-stage": id, onclick: go(id) }, label + " ›");
   if (stage === "describe") {
     if (!room.description) return el("div", { class: "bar-stack" }, btn("Describe it", () => describeRoom(room), "describe"), nextLink("encounter", "Encounter"));
+    if (isComplete(room)) return btn("See the summary", () => finishRoom(room), "finish");
     return btn("Next: Encounter", go("encounter"), "next");
   }
   if (stage === "encounter") {
     if (!room.encounter && !room.encounterSkipped) return askPrimary(room);
+    if (isComplete(room)) return btn("See the summary", () => finishRoom(room), "finish");
     return btn("Next: Search", go("search"), "next");
   }
   // Search: the next unsearched Area in play order, then the General Area,
@@ -352,7 +366,7 @@ function stagePrimary(room, stage) {
   const area = [...room.areas].sort((a, b) => a.order - b.order).find(a => !a.search);
   if (area) return btn("Search: " + trim(area.name, 28), () => doSearch(room, area.id), "search");
   if (canSearchGeneral(room)) return btn("Search the General Area", () => doGeneral(room), "general");
-  return btn("Finish this room", () => finishRoom(room), "finish");
+  return btn(isComplete(room) ? "See the summary" : "Finish this room", () => finishRoom(room), "finish");
 }
 
 function trim(s, n) { return s.length > n ? s.slice(0, n - 1) + "…" : s; }
@@ -417,7 +431,7 @@ function encounterBlock(room) {
         confirmLabel: "Clear it",
         onConfirm: () => { lifecycle.clearEncounter(room); rerender(); }
       });
-    } }, "Clear"));
+    } }, "Clear the answer"));
     return box;
   }
 
@@ -502,6 +516,7 @@ function oddsAsker(room, question, onAsk, { buttonLabel = "Ask", initial = null,
       el("div", { class: "dial-ends", "aria-hidden": "true" },
         el("span", { text: rows[0].name }), el("span", { text: rows[rows.length - 1].name }))),
     gauge,
+    el("p", { class: "working-cap", "data-bot": "gauge-explain", text: "The bar is 1 to 100 at these odds: the bands are Exceptional Yes, Yes, No and Exceptional No. The numbers are where each starts." }),
     onAsk ? el("button", { class: "btn btn-primary btn-wide", type: "button", "data-bot": "ask-go", onclick: () => onAsk(odds) }, buttonLabel) : null,
     hint("odds", mythic.MYTHIC_EXPLAIN.ask)
   );
@@ -896,7 +911,8 @@ function workingStrip(table, toBands, roll, name) {
   const hit = bands.find(b => roll >= b.min && roll <= b.max);
   const wrap = el("div", { class: "working" });
   wrap.append(bandStrip(bands, roll, { label: "Rolled " + roll + " — " + name + (hit ? ", " + hit.min + "–" + hit.max : "") }));
-  if (hit) wrap.append(el("p", { class: "working-cap", "aria-hidden": "true", text: hit.min + "–" + hit.max + " · " + name }));
+  if (hit) wrap.append(el("p", { class: "working-cap", "aria-hidden": "true", text: hit.min + "–" + hit.max + " · " + name }),
+    el("p", { class: "working-cap", "data-bot": "strip-explain", "aria-hidden": "true", text: "The strip is the table from 1 to 100; each band is one result, and the marker is where your roll fell." }));
   return wrap;
 }
 
@@ -956,14 +972,14 @@ function doSearch(room, areaId) {
   const r = roller.searchArea(room, areaId);
   if (!r.ok) return refuse(r.reason, r.ruleId);
   const area = room.areas.find(a => a.id === areaId);
-  toNatural(room);
+  afterSearch(room);
   showFind(room, r.find, area.name, areaId);
 }
 
 function doGeneral(room) {
   const r = roller.searchGeneralArea(room);
   if (!r.ok) return refuse(r.reason, r.ruleId);
-  toNatural(room);
+  afterSearch(room);
   showFind(room, r.find, "The General Area", null);
 }
 

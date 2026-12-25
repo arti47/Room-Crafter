@@ -263,7 +263,10 @@ function renderTabs(route) {
       href: t.href, "data-bot": "tab", "data-bot-tab": t.id,
       "aria-current": t.id === activeTab ? "page" : null
     }, icon(t.icon), el("span", { class: "tab-label", text: t.label }),
-       badge ? el("span", { class: "tab-badge", text: badge }) : null));
+       badge ? el("span", { class: "tab-badge", text: badge,
+         // What the count is, for anyone who asks (B-14): keywords while the room is made, then places searched.
+         title: isWalkDone(rm) ? "Places searched in the open room: " + badge : "Keywords rolled for the open room: " + badge,
+         "aria-label": isWalkDone(rm) ? badge + " places searched" : badge + " keywords rolled" }) : null));
   }
 }
 

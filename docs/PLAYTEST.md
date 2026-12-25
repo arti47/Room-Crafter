@@ -95,7 +95,7 @@ to the rule ledger in CLAUDE.md §5.
     two words (R32) — note it if it happens. Type a line under "What does it
     mean?" → **Save**.
 16. Tap the Encounter stage again.
-    **Check:** the answer card and your line are shown. **Clear** asks to
+    **Check:** the answer card and your line are shown. **Clear the answer** asks to
     confirm and names what is lost; cancel it.
 
 ### B4. Search — one roll per Area (R11–R19)

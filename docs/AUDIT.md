@@ -794,3 +794,13 @@ Four first-time players (two readers of all 38 screens, two who played a whole g
 - **A-113 · Unexplained words.** *Fix:* one line each for crawl (tutorial step 1), keywords and Areas (new-room form), GM (Ask sheet), the house-aid list and "the article"; "Tuesday" replaced by a place.
 
 Harness: smoke's "press the dialog's primary" became "press its first action" (a quiet first action is now legal).
+
+### Beginner retry, round 2 (2026-12-25, owner: "Fix all")
+
+The retry readers (0 stuck) and the UX bots found these; all fixed, no rule changed.
+
+- **A-114 · Behind a find sheet the room jumped to Describe.** Searching before the encounter is asked is a permission (R23), but `toNatural` sent the room to the procedure's stage. *Fix:* `afterSearch` stays on Search unless the room is complete. *Guard:* smoke "after a search the room stays on Search", watched go red.
+- **A-115 · A finished room offered "Finish this room" (Record, Search) and "Next: Encounter"/"Next: Search".** *Fix:* on a complete room (R20) the primary is "See the summary" (to Done). *Guard:* smoke "a finished room's Record offers its summary", watched go red.
+- **A-116 · "Clear" read as erasing everything.** *Fix:* "Clear the answer" (it already confirmed, naming the loss).
+- **A-117 · The band strip and the odds bar's numbers were never explained; the journal never said "Journal"; the Play tab's count had no name.** *Fix:* one caption under each strip and under the odds bar; the journal's eyebrow "Journal" and a one-line lede; the tab count carries a label ("N places searched" / "N keywords rolled"). *Guard:* smoke "the journal page says Journal", watched go red.
+- **A-118 · The impatient tapper's journal task failed inside the full UX run.** Root cause: a tap aimed at a menu row while the sheet was still sliding up landed on the backdrop and closed it. *Fix:* the backdrop ignores taps for the sheet's first 350 ms (`SHEET_SETTLE_MS`, as A-102). *Guard:* smoke "a tap on the backdrop as the sheet opens leaves it open", watched go red; a later tap still closes it.

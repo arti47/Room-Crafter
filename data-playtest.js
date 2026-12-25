@@ -112,7 +112,7 @@ export const PLAYTEST_STEPS = [
   "part": "Part B — Crawl 1, Mythic on: the full procedure",
   "section": "B3. Describe and encounter",
   "do": "Tap the Encounter stage again.",
-  "check": "**Check:** the answer card and your line are shown. **Clear** asks to confirm and names what is lost; cancel it."
+  "check": "**Check:** the answer card and your line are shown. **Clear the answer** asks to confirm and names what is lost; cancel it."
  },
  {
   "n": 17,
